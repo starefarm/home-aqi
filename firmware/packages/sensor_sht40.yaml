@@ -9,8 +9,10 @@ sensor:
     precision: High
     update_interval: 30s
     temperature:
+      id: temp_sensor
       name: "Temperature"
       state_topic: aqi/${node_id}/temperature
     humidity:
+      id: hum_sensor
       name: "Humidity"
       state_topic: aqi/${node_id}/humidity

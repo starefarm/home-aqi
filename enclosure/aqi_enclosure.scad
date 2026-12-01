@@ -14,6 +14,8 @@ part = "both";          // ["both", "body", "lid"]
 sensor_model = "PMS5003"; // ["PMS5003", "PMSA003"]
 // Reserve extra bottom space for future I2C sensor (SFA30 HCHO / SCD40 CO2)
 with_expansion = false;
+// Front cutout + standoffs for 1.3" 4-pin I2C SH1106 OLED (PCB 36.2x31.5, window 30x15.2 mm)
+with_oled_13 = true;
 
 /* [Print Parameters (mm)] */
 wall = 2.0;
@@ -32,10 +34,10 @@ pms_d = (sensor_model == "PMS5003") ? 21.0 : 12.0;
 // Three vertical chambers (from bottom Y=0 to top Y=inner_h):
 //   1. Bottom: SHT40 (+ optional expansion bay)
 //   2. Middle: PMS sensor
-//   3. Top:    ESP32-C3 SuperMini + USB-C port
+//   3. Top:    ESP32-C3 SuperMini + USB-C port (+ optional 1.3" OLED on front face)
 bot_h = with_expansion ? 42.0 : 22.0;
 mid_h = pms_h + 2 * tol + 4.0;
-top_h = 28.0;
+top_h = with_oled_13 ? 38.0 : 28.0;
 baffle_t = 1.8;
 
 inner_w = max(pms_w + 14.0, 56.0);
@@ -126,10 +128,26 @@ module enclosure_body() {
 
             // ESP32-C3 SuperMini retaining rails in top chamber (22.5 x 18 mm board)
             esp_x = outer_w / 2 - 9.5;
-            translate([esp_x - 1.6, y_top + 4.0, wall])
-                cube([1.6, 20.0, 5.0]);
-            translate([esp_x + 19.0, y_top + 4.0, wall])
-                cube([1.6, 20.0, 5.0]);
+            if (!with_oled_13) {
+                translate([esp_x - 1.6, y_top + 4.0, wall])
+                    cube([1.6, 20.0, 5.0]);
+                translate([esp_x + 19.0, y_top + 4.0, wall])
+                    cube([1.6, 20.0, 5.0]);
+            }
+
+            // 1.3" OLED mounting posts on inside of front face (spacing 27.2 x 26.5 mm, M2 screws)
+            if (with_oled_13) {
+                oled_cx = outer_w / 2;
+                oled_cy = y_top + top_h / 2;
+                for (dx = [-13.6, 13.6])
+                    for (dy = [-13.25, 13.25])
+                        translate([oled_cx + dx, oled_cy + dy, wall])
+                            difference() {
+                                cylinder(h = 4.5, d = 4.6);
+                                translate([0, 0, 1.0])
+                                    cylinder(h = 4.0, d = 1.8);
+                            }
+            }
 
             // 4 corner screw bosses for lid
             screw_boss(boss_inset, boss_inset, inner_d);
@@ -163,13 +181,19 @@ module enclosure_body() {
         translate([outer_w - wall - 0.5, y_mid + pms_h * 0.58, wall + 3.0])
             cube([wall + 1.0, pms_h * 0.36, pms_d - 5.0]);
 
-        // 3. Top chamber heat exhaust vents (top edge + front top)
+        // 3. Top chamber heat exhaust vents (top edge + front top if no OLED)
         for (x = [wall + 10 : 5 : outer_w - wall - 14]) {
             translate([x, outer_h - wall - 0.5, wall + 4])
                 cube([2.4, wall + 1.0, inner_d - 8]);
         }
-        translate([wall + 10, y_top + 10, -0.5])
-            louver_slots(3, inner_w - 20, 2.2, 5.0, wall + 1.0);
+        if (with_oled_13) {
+            // 1.3" SH1106 OLED active window (30.6 x 15.8 mm)
+            translate([outer_w / 2 - 15.3, y_top + top_h / 2 - 7.9, -0.5])
+                cube([30.6, 15.8, wall + 1.0]);
+        } else {
+            translate([wall + 10, y_top + 10, -0.5])
+                louver_slots(3, inner_w - 20, 2.2, 5.0, wall + 1.0);
+        }
 
         // 4. USB-C power cutout on left top wall (for 5V USB-C cable)
         translate([-0.5, y_top + 8.0, wall + 3.0])

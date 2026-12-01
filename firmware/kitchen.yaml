@@ -11,6 +11,7 @@ packages:
   pm: !include packages/sensor_pms5003.yaml
   th: !include packages/sensor_sht40.yaml
   # --- 可选扩展（按需取消注释）---
+  # oled: !include packages/display_oled_13.yaml
   # hcho: !include packages/sensor_hcho_sfa30.yaml
   # --- 未来替换为 Sensirion SEN66 时，注释掉上面 pm 和 th，启用下面一行 ---
   # sen66: !include packages/sensor_sen66.yaml

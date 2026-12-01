@@ -17,6 +17,7 @@
 ## 参数定制（在 OpenSCAD 顶部修改）
 
 - `sensor_model`：`"PMS5003"`（50×38×21 mm）或 `"PMSA003"`（38×35×12 mm）
+- `with_oled_13`：默认 `true`，正面顶部按 **1.3 寸 SH1106 OLED**（PCB 36.2×31.5 mm、视窗 30.6×15.8 mm、孔距 27.2×26.5 mm）开窗并带 M2 安装柱；不装屏可改为 `false`
 - `with_expansion`：默认 `false`；未来加装 SFA30 甲醛或 SCD40 CO₂ 模块时改为 `true`，下舱会自动加高 20 mm
 - `screw_hole_d`：默认 `3.2`（配合 M2.5 热熔铜螺母）；若直接拧 M2.5 自攻螺丝可改为 `2.2`
 - `part`：分别设为 `"body"` 和 `"lid"` 导出主体和背盖两个 STL

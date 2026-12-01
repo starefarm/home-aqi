@@ -1,0 +1,55 @@
+# 1.3 寸 4 针 I2C 白色 OLED 显示屏（SH1106 128×64，地址 0x3C）
+# 对应购物车型号：欣薇电子 1.3寸 4管脚 白色 焊好排针（PCB 36.2 × 31.5 mm）
+#
+# ⚠️ 接线务必核对丝印（该批次引脚顺序为 VCC - GND - SCL - SDA）：
+#   OLED VCC --> ESP32 3.3V
+#   OLED GND --> ESP32 GND
+#   OLED SCL --> ESP32 GPIO9（与 SHT40 并联同一条 I2C 总线）
+#   OLED SDA --> ESP32 GPIO8（与 SHT40 并联同一条 I2C 总线）
+
+font:
+  - file: "gfonts://Roboto"
+    id: font_small
+    size: 12
+  - file: "gfonts://Roboto"
+    weight: 700
+    id: font_large
+    size: 24
+
+display:
+  - platform: ssd1306_i2c
+    id: oled_display
+    i2c_id: bus_i2c
+    model: "SH1106 128x64"
+    address: 0x3C
+    contrast: 0.6          # 适当降低亮度可延长 OLED 寿命并防烧屏
+    update_interval: 5s
+    lambda: |-
+      // 顶部状态栏：节点名 + Wi-Fi 状态
+      it.printf(0, 0, id(font_small), "%s", "${node_id}");
+      it.printf(127, 0, id(font_small), TextAlign::TOP_RIGHT,
+                id(wifi_connected).state ? "WiFi OK" : "No WiFi");
+      it.line(0, 15, 127, 15);
+
+      // 中部大字：PM2.5（原始值，单位 ug/m3）
+      if (id(pm25_sensor).has_state()) {
+        it.printf(0, 19, id(font_large), "PM2.5 %.0f", id(pm25_sensor).state);
+      } else {
+        it.print(0, 19, id(font_large), "PM2.5 --");
+      }
+
+      // 底部：温湿度 + PM10
+      if (id(temp_sensor).has_state() && id(hum_sensor).has_state()) {
+        it.printf(0, 50, id(font_small), "%.1fC  %.0f%%",
+                  id(temp_sensor).state, id(hum_sensor).state);
+      } else {
+        it.print(0, 50, id(font_small), "--C  --%");
+      }
+      if (id(pm10_sensor).has_state()) {
+        it.printf(127, 50, id(font_small), TextAlign::TOP_RIGHT, "P10:%.0f", id(pm10_sensor).state);
+      }
+
+binary_sensor:
+  - platform: status
+    id: wifi_connected
+    internal: true

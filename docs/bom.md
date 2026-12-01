@@ -28,6 +28,10 @@
 | SHT40 `GND` | `GND` | — |
 | SHT40 `SDA` | `GPIO8` | I²C 总线，未来可扩展并联其他 I²C 传感器 |
 | SHT40 `SCL` | `GPIO9` | — |
+| 1.3" OLED `VCC`（选配） | `3.3V` | ⚠️ 核对丝印顺序（欣薇 1.3 寸款为 `VCC-GND-SCL-SDA`） |
+| 1.3" OLED `GND`（选配） | `GND` | — |
+| 1.3" OLED `SCL`（选配） | `GPIO9` | 与 SHT40 并联同一条 I²C 总线（地址 `0x3C`） |
+| 1.3" OLED `SDA`（选配） | `GPIO8` | — |
 
 ## 2. 预留的可选 / 未来升级项
 

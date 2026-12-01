@@ -24,12 +24,14 @@ sensor:
       name: "PM1.0"
       state_topic: aqi/${node_id}/pm1
     pm_2_5:
+      id: pm25_sensor
       name: "PM2.5"
       state_topic: aqi/${node_id}/pm25
     pm_2_5_std:
       name: "PM2.5 CF1"
       state_topic: aqi/${node_id}/pm25_cf1
     pm_10_0:
+      id: pm10_sensor
       name: "PM10"
       state_topic: aqi/${node_id}/pm10
     pm_0_3um:
