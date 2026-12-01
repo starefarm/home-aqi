@@ -78,14 +78,18 @@ uvx esphome run kitchen.yaml
 
 ## 相关文档
 
-- [硬件清单与接线表（3 节点约 ¥320–495）](docs/bom.md)
+- **[当前进度与到货后续步骤（断点续做指南）](docs/progress.md)**
+- [硬件清单与接线表（3 节点约 ¥320–495，含 1.3 寸 OLED 选配）](docs/bom.md)
 - [3D 打印外壳模型与打印建议](enclosure/README.md)
 - [并排校准与 EPA 2021 湿度修正指南](docs/calibration.md)
 - [GitHub 同类开源项目调研与改进点](docs/github_references.md)
 
 ## 未来升级路线
 
-- [ ] 3 节点实物焊接、外壳打印与 48h 并排校准
+- [x] 软件骨架、轻量看板、3D 外壳模型与首台原型选型
+- [ ] 第 1 台原型节点（客厅，含 1.3 寸 OLED）接线、刷机与真机联调
+- [ ] 复购卧室/厨房节点、3D 打印 3 套外壳与 48h 并排校准
+- [ ] 后续如换房（三室两厅等）按需增配节点（看板自动扩展）
 - [ ] 可选：为新家具/装修房间启用 `sensor_hcho_sfa30.yaml`（甲醛）
 - [ ] 可选：为卧室启用 `sensor_co2_scd40.yaml`（CO₂）
 - [ ] 未来：客厅基准节点替换为 Sensirion SEN66（`sensor_sen66.yaml`）
