@@ -37,7 +37,7 @@ button { font: inherit; }
 
 main { flex: 1; padding: 24px 28px; display: flex; flex-direction: column; gap: 24px; }
 
-.cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 20px; }
+.cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 18px; }
 .card {
   position: relative; overflow: hidden;
   background: var(--panel); border: 1px solid var(--border); border-radius: var(--radius);

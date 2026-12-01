@@ -12,7 +12,10 @@
     aqi: { label: "AQI", unit: "", fixed: 0 },
   };
 
-  const SERIES_COLORS = ["#58a6ff", "#3fb950", "#f0883e", "#bc8cff", "#ff7b72", "#79c0ff"];
+  const SERIES_COLORS = [
+    "#58a6ff", "#3fb950", "#f0883e", "#bc8cff", "#ff7b72",
+    "#39d353", "#e3b341", "#79c0ff", "#f778ba", "#56d4dd",
+  ];
 
   let currentMetric = "pm25";
   let currentHours = 24;
