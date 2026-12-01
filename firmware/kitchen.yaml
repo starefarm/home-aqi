@@ -1,0 +1,16 @@
+# 厨房节点（ESP32-C3 + 攀藤 PMS5003/PMSA003 + SHT40）
+# 安装提醒：装在厨房门口或远离灶台 1.5m 以上位置，避免高温水汽与油烟直接糊住光学腔。
+substitutions:
+  node_id: kitchen
+  friendly_name: "厨房空气监测"
+  # 60s 采样兼顾油烟响应速度与风扇寿命；需要实时监测炒菜瞬态可改为 30s
+  pms_update_interval: 60s
+
+packages:
+  base: !include packages/base_esp32c3.yaml
+  pm: !include packages/sensor_pms5003.yaml
+  th: !include packages/sensor_sht40.yaml
+  # --- 可选扩展（按需取消注释）---
+  # hcho: !include packages/sensor_hcho_sfa30.yaml
+  # --- 未来替换为 Sensirion SEN66 时，注释掉上面 pm 和 th，启用下面一行 ---
+  # sen66: !include packages/sensor_sen66.yaml

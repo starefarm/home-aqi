@@ -1,0 +1,16 @@
+# Sensirion SHT40 / SHT41 温湿度传感器（I2C 地址 0x44）
+# 作用：1) 准确测量温湿度；2) 为本机端的 EPA 2021 PM2.5 湿度修正提供 RH
+# 接线：SDA -> GPIO8, SCL -> GPIO9, VCC -> 3.3V, GND -> GND
+
+sensor:
+  - platform: sht4x
+    i2c_id: bus_i2c
+    address: 0x44
+    precision: High
+    update_interval: 30s
+    temperature:
+      name: "Temperature"
+      state_topic: aqi/${node_id}/temperature
+    humidity:
+      name: "Humidity"
+      state_topic: aqi/${node_id}/humidity

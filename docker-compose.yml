@@ -1,0 +1,22 @@
+# 可选：如果你偏好 Docker（如 OrbStack / Docker Desktop），可以直接 `docker compose up -d`
+# 如果不想开 Docker，推荐用 Homebrew 安装 mosquitto + `uv run aqi-server` 直接跑在本机（更省电）。
+services:
+  mosquitto:
+    image: eclipse-mosquitto:2
+    restart: unless-stopped
+    ports:
+      - "1883:1883"
+    volumes:
+      - ./mosquitto/mosquitto.conf:/mosquitto/config/mosquitto.conf:ro
+
+  aqi-server:
+    build: ./server
+    restart: unless-stopped
+    ports:
+      - "8080:8080"
+    volumes:
+      - ./server/config.yaml:/app/config.yaml:ro
+      - ./server/data:/app/data
+    depends_on:
+      - mosquitto
+    command: ["aqi-server", "--config", "/app/config.yaml", "serve"]

@@ -1,0 +1,33 @@
+# 【未来升级】Sensirion SEN66 九合一传感器（I2C 地址 0x6B）
+# 未来预算充足或更换基准节点时，在房间 YAML 中用本文件替换 sensor_pms5003.yaml + sensor_sht40.yaml，
+# 本机服务端与看板会自动展示新增的 CO2 / VOC / NOx 指标，无需改动后端代码。
+
+sensor:
+  - platform: sen6x
+    i2c_id: bus_i2c
+    model: SEN66
+    update_interval: 30s
+    pm_1_0:
+      name: "PM1.0"
+      state_topic: aqi/${node_id}/pm1
+    pm_2_5:
+      name: "PM2.5"
+      state_topic: aqi/${node_id}/pm25
+    pm_10_0:
+      name: "PM10"
+      state_topic: aqi/${node_id}/pm10
+    temperature:
+      name: "Temperature"
+      state_topic: aqi/${node_id}/temperature
+    humidity:
+      name: "Humidity"
+      state_topic: aqi/${node_id}/humidity
+    co2:
+      name: "CO2"
+      state_topic: aqi/${node_id}/co2
+    voc:
+      name: "VOC Index"
+      state_topic: aqi/${node_id}/voc_index
+    nox:
+      name: "NOx Index"
+      state_topic: aqi/${node_id}/nox_index

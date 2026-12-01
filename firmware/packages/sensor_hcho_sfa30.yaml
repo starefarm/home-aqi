@@ -1,0 +1,17 @@
+# 【可选扩展】Sensirion SFA30 甲醛传感器（I2C 地址 0x5D）
+# 当前不启用；未来需要测甲醛时，在对应房间 YAML 的 packages 中取消注释即可。
+# 接线：并联到同一组 I2C 总线（SDA -> GPIO8, SCL -> GPIO9, 3.3V/5V 视模块而定）
+# 说明：ESPHome sfa30 输出单位为 ppb，这里按 25°C/1atm 换算为 µg/m³（× 1.228），
+# 与服务端 GB/T 18883-2022 限值（80 µg/m³ = 0.08 mg/m³）一致。
+
+sensor:
+  - platform: sfa30
+    i2c_id: bus_i2c
+    address: 0x5D
+    update_interval: 60s
+    formaldehyde:
+      name: "Formaldehyde"
+      unit_of_measurement: "µg/m³"
+      state_topic: aqi/${node_id}/hcho
+      filters:
+        - multiply: 1.228

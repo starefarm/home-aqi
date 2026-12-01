@@ -1,0 +1,98 @@
+"""Configuration loading (YAML -> dataclasses)."""
+
+from __future__ import annotations
+
+import os
+from dataclasses import dataclass, field
+from typing import Dict, List, Optional
+
+import yaml
+
+
+@dataclass
+class Calibration:
+    a: float = 1.0
+    b: float = 0.0
+
+
+@dataclass
+class NodeConfig:
+    id: str
+    name: str
+    calibration: Dict[str, Calibration] = field(default_factory=dict)
+
+
+@dataclass
+class Settings:
+    mqtt_host: str = "127.0.0.1"
+    mqtt_port: int = 1883
+    mqtt_username: Optional[str] = None
+    mqtt_password: Optional[str] = None
+    topic_prefix: str = "aqi"
+    http_host: str = "0.0.0.0"
+    http_port: int = 8080
+    db_path: str = "data/aqi.db"
+    raw_retention_days: int = 30
+    aqi_standard: str = "cn"  # cn | us
+    pm_correction: str = "epa2021"  # none | epa2021
+    offline_after_seconds: int = 300
+    title: str = "家庭空气质量"
+    nodes: List[NodeConfig] = field(default_factory=list)
+
+    def node(self, node_id: str) -> NodeConfig:
+        for n in self.nodes:
+            if n.id == node_id:
+                return n
+        return NodeConfig(id=node_id, name=node_id)
+
+    @property
+    def node_ids(self) -> List[str]:
+        return [n.id for n in self.nodes]
+
+
+def _parse_nodes(raw: dict) -> List[NodeConfig]:
+    nodes = []
+    for node_id, spec in (raw or {}).items():
+        spec = spec or {}
+        cal = {}
+        for metric, c in (spec.get("calibration") or {}).items():
+            c = c or {}
+            cal[metric] = Calibration(a=float(c.get("a", 1.0)), b=float(c.get("b", 0.0)))
+        nodes.append(NodeConfig(id=str(node_id), name=str(spec.get("name", node_id)), calibration=cal))
+    return nodes
+
+
+def load_settings(path: Optional[str]) -> Settings:
+    data: dict = {}
+    base_dir = os.getcwd()
+    if path:
+        with open(path, "r", encoding="utf-8") as fh:
+            data = yaml.safe_load(fh) or {}
+        base_dir = os.path.dirname(os.path.abspath(path))
+
+    mqtt = data.get("mqtt") or {}
+    http = data.get("http") or {}
+    storage = data.get("storage") or {}
+    s = Settings(
+        mqtt_host=mqtt.get("host", Settings.mqtt_host),
+        mqtt_port=int(mqtt.get("port", Settings.mqtt_port)),
+        mqtt_username=mqtt.get("username"),
+        mqtt_password=mqtt.get("password"),
+        topic_prefix=mqtt.get("topic_prefix", Settings.topic_prefix),
+        http_host=http.get("host", Settings.http_host),
+        http_port=int(http.get("port", Settings.http_port)),
+        db_path=storage.get("path", Settings.db_path),
+        raw_retention_days=int(storage.get("raw_retention_days", Settings.raw_retention_days)),
+        aqi_standard=str(data.get("aqi_standard", Settings.aqi_standard)).lower(),
+        pm_correction=str(data.get("pm_correction", Settings.pm_correction)).lower(),
+        offline_after_seconds=int(data.get("offline_after_seconds", Settings.offline_after_seconds)),
+        title=str(data.get("title", Settings.title)),
+        nodes=_parse_nodes(data.get("nodes") or {}),
+    )
+    if s.aqi_standard not in ("cn", "us"):
+        raise ValueError("aqi_standard must be 'cn' or 'us'")
+    if s.pm_correction not in ("none", "epa2021"):
+        raise ValueError("pm_correction must be 'none' or 'epa2021'")
+    if not os.path.isabs(s.db_path):
+        s.db_path = os.path.join(base_dir, s.db_path)
+    return s

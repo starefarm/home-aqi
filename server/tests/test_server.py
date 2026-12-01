@@ -1,0 +1,144 @@
+"""Tests for AQI calculation, server-side corrections, storage, calibration, and API."""
+
+from __future__ import annotations
+
+import math
+import time
+
+from fastapi.testclient import TestClient
+
+from aqi_server.app import create_app
+from aqi_server.aqi import compute_aqi, iaqi_cn, iaqi_us
+from aqi_server.calibrate import calibrate, linear_fit
+from aqi_server.config import Calibration, NodeConfig, Settings
+from aqi_server.correction import epa2021, process, rh_at_temperature
+from aqi_server.mqtt_ingest import NodeStatus, handle_message
+from aqi_server.storage import Storage
+
+
+def test_iaqi_cn_breakpoints():
+    assert iaqi_cn("pm25", 0) == 0
+    assert iaqi_cn("pm25", 35) == 50
+    assert iaqi_cn("pm25", 75) == 100
+    assert iaqi_cn("pm25", 115) == 150
+    assert iaqi_cn("pm25", 500) == 500
+    assert iaqi_cn("pm25", 650) == 500
+    assert iaqi_cn("pm10", 50) == 50
+    assert iaqi_cn("pm10", 150) == 100
+
+
+def test_iaqi_us_2024_breakpoints():
+    assert iaqi_us("pm25", 0) == 0
+    assert iaqi_us("pm25", 9.0) == 50
+    assert iaqi_us("pm25", 35.4) == 100
+    assert iaqi_us("pm25", 55.4) == 150
+
+
+def test_compute_aqi_primary_pollutant():
+    good = compute_aqi("cn", 20, 30)
+    assert good is not None
+    assert good["aqi"] == 30
+    assert good["level"] == "优"
+    assert good["primary"] is None  # HJ 633: only when AQI > 50
+
+    polluted = compute_aqi("cn", 75, 60)
+    assert polluted is not None
+    assert polluted["aqi"] == 100
+    assert polluted["level"] == "良"
+    assert polluted["primary"] == "PM2.5"
+
+
+def test_epa2021_and_rh_recalc():
+    # Higher RH reduces overestimated PMS5003 PM2.5
+    low_rh = epa2021(40.0, 30.0)
+    high_rh = epa2021(40.0, 80.0)
+    assert low_rh > high_rh > 0
+    assert epa2021(0.0, 50.0) == 0.0
+
+    # If sensor self-heats by +2°C, true RH at lower true T is higher
+    rh_true = rh_at_temperature(50.0, t_measured=24.0, t_true=22.0)
+    assert 55.0 < rh_true < 58.0
+
+
+def test_process_pipeline():
+    settings = Settings(pm_correction="epa2021")
+    node = NodeConfig(
+        id="living",
+        name="客厅",
+        calibration={"temperature": Calibration(a=1.0, b=-1.5)},
+    )
+    out = process({"pm25": 40.0, "pm25_cf1": 45.0, "temperature": 25.0, "humidity": 50.0}, node, settings)
+    assert math.isclose(out["temperature"], 23.5)
+    assert out["humidity"] > 50.0
+    assert out["pm25_raw"] == 40.0
+    assert out["pm25_correction"] == "epa2021"
+    assert out["pm25"] != 40.0
+
+
+def test_storage_mqtt_and_api():
+    storage = Storage(":memory:")
+    settings = Settings(
+        aqi_standard="cn",
+        pm_correction="epa2021",
+        nodes=[
+            NodeConfig(id="living", name="客厅"),
+            NodeConfig(id="bedroom", name="卧室"),
+            NodeConfig(id="kitchen", name="厨房"),
+        ],
+    )
+    app = create_app(settings, storage=storage, start_background=False)
+    status: NodeStatus = app.state.status
+
+    assert handle_message(settings, storage, status, "aqi/living/status", b"online") is False
+    assert handle_message(settings, storage, status, "aqi/living/pm25", b"28.5") is True
+    assert handle_message(settings, storage, status, "aqi/living/pm25_cf1", b"30.0") is True
+    assert handle_message(settings, storage, status, "aqi/living/pm10", b"36.0") is True
+    assert handle_message(settings, storage, status, "aqi/living/temperature", b"23.4") is True
+    assert handle_message(settings, storage, status, "aqi/living/humidity", b"48.0") is True
+    # Optional future sensor (HCHO) should flow through seamlessly
+    assert handle_message(settings, storage, status, "aqi/living/hcho", b"22.0") is True
+    # Invalid payload ignored
+    assert handle_message(settings, storage, status, "aqi/living/pm25", b"nan") is False
+
+    client = TestClient(app)
+    r = client.get("/api/health")
+    assert r.status_code == 200 and r.json()["ok"] is True
+
+    s = client.get("/api/summary").json()
+    assert len(s["nodes"]) == 3
+    living = s["nodes"][0]
+    assert living["id"] == "living"
+    assert living["online"] is True
+    assert living["aqi_1h"] is not None
+    assert living["current"]["hcho"] == 22.0
+    assert any(c["metric"] == "hcho" and c["ok"] for c in living["compliance"])
+
+    h = client.get("/api/history?metric=pm25&hours=6").json()
+    assert h["metric"] == "pm25"
+    assert len(h["series"]) == 1
+
+    # Dashboard index served
+    idx = client.get("/")
+    assert idx.status_code == 200 and "uPlot.iife.min.js" in idx.text
+
+
+def test_colocation_calibration():
+    storage = Storage(":memory:")
+    settings = Settings()
+    t0 = time.time() - 7200
+    rows = []
+    for i in range(20):
+        ts = t0 + i * 300
+        true_pm = 10.0 + i * 5.0
+        rows.append((ts, "ref", "pm25", true_pm))
+        rows.append((ts, "kitchen", "pm25", (true_pm - 2.0) / 1.25))
+    storage.insert_many(rows)
+
+    res = calibrate(settings, storage, t0 - 60, t0 + 7200, ["pm25"], reference="ref", bucket=300)
+    assert math.isclose(res["ref"]["pm25"]["a"], 1.0, abs_tol=1e-6)
+    assert math.isclose(res["kitchen"]["pm25"]["a"], 1.25, abs_tol=1e-3)
+    assert math.isclose(res["kitchen"]["pm25"]["b"], 2.0, abs_tol=1e-2)
+    assert res["kitchen"]["pm25"]["r2"] > 0.999
+
+    a, b, r2 = linear_fit([1, 2, 3, 4], [3, 5, 7, 9])
+    assert math.isclose(a, 2.0) and math.isclose(b, 1.0) and math.isclose(r2, 1.0)

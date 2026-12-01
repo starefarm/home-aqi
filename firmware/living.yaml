@@ -1,0 +1,15 @@
+# 客厅节点（ESP32-C3 + 攀藤 PMS5003/PMSA003 + SHT40）
+substitutions:
+  node_id: living
+  friendly_name: "客厅空气监测"
+  pms_update_interval: 120s
+
+packages:
+  base: !include packages/base_esp32c3.yaml
+  pm: !include packages/sensor_pms5003.yaml
+  th: !include packages/sensor_sht40.yaml
+  # --- 可选扩展（按需取消注释）---
+  # hcho: !include packages/sensor_hcho_sfa30.yaml
+  # co2: !include packages/sensor_co2_scd40.yaml
+  # --- 未来替换为 Sensirion SEN66 时，注释掉上面 pm 和 th，启用下面一行 ---
+  # sen66: !include packages/sensor_sen66.yaml

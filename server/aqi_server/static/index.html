@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>家庭空气质量</title>
+  <link rel="stylesheet" href="vendor/uPlot.min.css" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <h1 id="title">家庭空气质量</h1>
+      <span class="sub" id="subtitle">—</span>
+    </div>
+    <div class="house" id="house">
+      <span class="house-label">全屋</span>
+      <span class="house-aqi" id="house-aqi">--</span>
+      <span class="house-level" id="house-level">等待数据</span>
+    </div>
+    <div class="conn">
+      <span class="dot" id="mqtt-dot"></span><span id="mqtt-text">MQTT</span>
+      <span class="sep">·</span>
+      <span id="updated">--</span>
+    </div>
+  </header>
+
+  <main>
+    <section class="cards" id="cards"></section>
+
+    <section class="panel">
+      <div class="panel-head">
+        <div class="tabs" id="metric-tabs">
+          <button data-metric="pm25" class="active">PM2.5</button>
+          <button data-metric="aqi">AQI</button>
+          <button data-metric="pm10">PM10</button>
+          <button data-metric="temperature">温度</button>
+          <button data-metric="humidity">湿度</button>
+        </div>
+        <div class="tabs" id="range-tabs">
+          <button data-hours="6">6小时</button>
+          <button data-hours="24" class="active">24小时</button>
+          <button data-hours="168">7天</button>
+          <button data-hours="720">30天</button>
+        </div>
+      </div>
+      <div id="chart" class="chart"></div>
+      <div class="chart-empty" id="chart-empty" hidden>暂无历史数据</div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="legend" id="legend"></div>
+    <div class="foot-note" id="foot-note"></div>
+  </footer>
+
+  <script src="vendor/uPlot.iife.min.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

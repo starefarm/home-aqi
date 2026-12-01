@@ -1,0 +1,41 @@
+# 本机服务配置示例（复制为 config.yaml 后修改）
+title: "家庭空气质量"
+
+mqtt:
+  host: 127.0.0.1
+  port: 1883
+  # username: aqi
+  # password: changeme
+  topic_prefix: aqi
+
+http:
+  host: 0.0.0.0
+  port: 8080
+
+storage:
+  path: data/aqi.db
+  raw_retention_days: 30
+
+# AQI 标准：cn (中国 HJ 633-2012) 或 us (US EPA 2024)
+aqi_standard: cn
+
+# 攀藤 PMS 湿度修正：epa2021 或 none
+pm_correction: epa2021
+
+# 节点超过多少秒未上报视为离线（PMS 间歇采样 120s 时建议 300s）
+offline_after_seconds: 300
+
+# 一室一厅 + 厨房：三个点位
+# calibration 系数通过 `aqi-server calibrate` 并排校准后填入
+nodes:
+  living:
+    name: "客厅"
+    calibration:
+      # pm25: { a: 1.0000, b: 0.0 }
+      # temperature: { a: 1.0000, b: -1.5 }
+  bedroom:
+    name: "卧室"
+    calibration: {}
+  kitchen:
+    name: "厨房"
+    calibration: {}

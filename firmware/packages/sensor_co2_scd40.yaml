@@ -1,0 +1,13 @@
+# 【可选扩展】Sensirion SCD40 / SCD41 CO2 传感器（I2C 地址 0x62）
+# 未来如果卧室想单独加测 CO2（不开窗睡觉容易 > 1500 ppm），取消房间 YAML 中注释即可。
+
+sensor:
+  - platform: scd4x
+    i2c_id: bus_i2c
+    address: 0x62
+    # 常年关窗的卧室请保持 false，拿到窗边做一次强制校准（FRC）即可
+    automatic_self_calibration: false
+    update_interval: 60s
+    co2:
+      name: "CO2"
+      state_topic: aqi/${node_id}/co2

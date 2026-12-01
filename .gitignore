@@ -1,0 +1,26 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+*.egg-info/
+dist/
+build/
+.pytest_cache/
+
+# Local runtime config & data (keep *.example.yaml tracked)
+firmware/secrets.yaml
+firmware/.esphome/
+server/config.yaml
+server/data/
+*.db
+*.db-wal
+*.db-shm
+
+# Generated 3D exports
+enclosure/*.stl
+enclosure/*.3mf
+
+# OS / Editor
+.DS_Store
+.vscode/
+.idea/

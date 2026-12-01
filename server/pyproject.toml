@@ -1,0 +1,31 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "aqi-server"
+version = "0.1.0"
+description = "Local MQTT collector, calibration engine, and dashboard for ESP32 multi-room AQI monitors"
+requires-python = ">=3.9"
+dependencies = [
+    "fastapi>=0.115",
+    "uvicorn[standard]>=0.30",
+    "paho-mqtt>=2.1",
+    "PyYAML>=6.0",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.0",
+    "httpx>=0.27",
+]
+
+[project.scripts]
+aqi-server = "aqi_server.__main__:main"
+
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["aqi_server*"]
+
+[tool.setuptools.package-data]
+aqi_server = ["static/*", "static/vendor/*"]
