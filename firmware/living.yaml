@@ -17,3 +17,10 @@ packages:
   # co2: !include packages/sensor_co2_scd40.yaml
   # --- 未来替换为 Sensirion SEN66 时，注释掉上面 pm 和 th，启用下面一行 ---
   # sen66: !include packages/sensor_sen66.yaml
+
+# 固定本节点在主路由 192.168.31.x 网段，避免局域网内存在第二台 DHCP（如 192.168.1.x 光猫）时抢到不同网段 IP
+wifi:
+  manual_ip:
+    static_ip: 192.168.31.210
+    gateway: 192.168.31.1
+    subnet: 255.255.255.0
