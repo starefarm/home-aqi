@@ -5,7 +5,7 @@
 sensor:
   - platform: sen6x
     i2c_id: bus_i2c
-    model: SEN66
+    type: SEN66
     update_interval: 30s
     pm_1_0:
       name: "PM1.0"
@@ -29,9 +29,9 @@ sensor:
     co2:
       name: "CO2"
       state_topic: aqi/${node_id}/co2
-    voc:
+    voc_index:
       name: "VOC Index"
       state_topic: aqi/${node_id}/voc_index
-    nox:
+    nox_index:
       name: "NOx Index"
       state_topic: aqi/${node_id}/nox_index

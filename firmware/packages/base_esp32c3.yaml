@@ -11,6 +11,7 @@ esp32:
     type: esp-idf
 
 logger:
+  hardware_uart: USB_SERIAL_JTAG
 
 ota:
   - platform: esphome
@@ -45,11 +46,11 @@ mqtt:
     payload: offline
     retain: true
 
-# 默认 I2C 总线（供 SHT40 / 未来 SFA30、SCD40、SEN66 共用）
+# 默认 I2C 总线（避开 GPIO8/GPIO9 strapping 引脚，供 SHT40 / OLED / 未来扩展共用）
 i2c:
   id: bus_i2c
-  sda: GPIO8
-  scl: GPIO9
+  sda: GPIO6
+  scl: GPIO7
   scan: true
   frequency: 100kHz
 
