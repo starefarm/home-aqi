@@ -23,8 +23,8 @@
 |---|---|---|
 | PMS `VCC` | `5V` (VBUS) | 必须接 5V，3.3V 风扇可能不转 |
 | PMS `GND` | `GND` | 共地 |
-| PMS `TX` | `GPIO20` (RX) | 逻辑电平 3.3V，可直接连 |
-| PMS `RX` | `GPIO21` (TX) | **必须接**，否则无法启用 120s 间歇休眠延长寿命 |
+| PMS `TX` | `GPIO21` (RX) | 逻辑电平 3.3V，可直接连（已按实测接线匹配固件 `rx_pin: GPIO21`） |
+| PMS `RX` | `GPIO20` (TX) | **必须接**，用于唤醒与间歇休眠控制（对应固件 `tx_pin: GPIO20`） |
 | SHT40 `VCC` | `3.3V` | — |
 | SHT40 `GND` | `GND` | — |
 | SHT40 `SDA` | `GPIO6` | I²C 总线（避开 GPIO8/9 strapping 引脚），未来可扩展并联 |

@@ -13,13 +13,13 @@ font:
       family: Roboto
       weight: 400
     id: font_small
-    size: 12
+    size: 11
   - file:
       type: gfonts
       family: Roboto
       weight: 700
     id: font_large
-    size: 22
+    size: 20
 
 display:
   - platform: ssd1306_i2c
@@ -30,29 +30,77 @@ display:
     contrast: 0.6          # 适当降低亮度可延长 OLED 寿命并防烧屏
     update_interval: 5s
     lambda: |-
+      auto calc_iaqi = [](float c, const float *bps) -> int {
+        static constexpr int iaqi[8] = {0, 50, 100, 150, 200, 300, 400, 500};
+        if (c <= 0.0f) return 0;
+        if (c >= bps[7]) return 500;
+        for (int i = 0; i < 7; i++) {
+          if (c <= bps[i + 1]) {
+            return (int) ceilf((float)(iaqi[i + 1] - iaqi[i]) / (bps[i + 1] - bps[i]) * (c - bps[i]) + iaqi[i] - 1e-5f);
+          }
+        }
+        return 500;
+      };
+      static constexpr float pm25_bps[8] = {0, 35, 75, 115, 150, 250, 350, 500};
+      static constexpr float pm10_bps[8] = {0, 50, 150, 250, 350, 420, 500, 600};
+
       // 顶部状态栏：节点名 + Wi-Fi 状态
       it.printf(0, 0, id(font_small), "%s", "${node_id}");
       it.printf(127, 0, id(font_small), TextAlign::TOP_RIGHT,
                 id(wifi_connected).state ? "WiFi OK" : "No WiFi");
-      it.line(0, 15, 127, 15);
+      it.line(0, 13, 127, 13);
 
-      // 中部大字：PM2.5（原始值，单位 ug/m3）
+      // 中部左侧：中国 HJ 633-2012 综合 AQI（取 PM2.5 / PM10 分指数最大值）
+      bool has_pm = id(pm25_sensor).has_state() || id(pm10_sensor).has_state();
+      int aqi = 0;
       if (id(pm25_sensor).has_state()) {
-        it.printf(0, 19, id(font_large), "PM2.5 %.0f", id(pm25_sensor).state);
-      } else {
-        it.print(0, 19, id(font_large), "PM2.5 --");
-      }
-
-      // 底部：温湿度 + PM10
-      if (id(temp_sensor).has_state() && id(hum_sensor).has_state()) {
-        it.printf(0, 50, id(font_small), "%.1fC  %.0f%%",
-                  id(temp_sensor).state, id(hum_sensor).state);
-      } else {
-        it.print(0, 50, id(font_small), "--C  --%");
+        aqi = std::max(aqi, calc_iaqi(id(pm25_sensor).state, pm25_bps));
       }
       if (id(pm10_sensor).has_state()) {
-        it.printf(127, 50, id(font_small), TextAlign::TOP_RIGHT, "P10:%.0f", id(pm10_sensor).state);
+        aqi = std::max(aqi, calc_iaqi(id(pm10_sensor).state, pm10_bps));
       }
+      const char *grade = "WAIT";
+      if (has_pm) {
+        if (aqi <= 50) grade = "GOOD";
+        else if (aqi <= 100) grade = "FAIR";
+        else if (aqi <= 150) grade = "LGT";
+        else if (aqi <= 200) grade = "MOD";
+        else if (aqi <= 300) grade = "HVY";
+        else grade = "SEV";
+      }
+      it.printf(0, 15, id(font_small), "AQI %s", grade);
+      if (has_pm) {
+        it.printf(0, 27, id(font_large), "%d", aqi);
+      } else {
+        it.print(0, 27, id(font_large), "--");
+      }
+
+      it.line(52, 15, 52, 46);
+
+      // 中部右侧：PM2.5 与 PM10（原始值，ug/m3）
+      it.print(56, 17, id(font_small), "PM2.5");
+      if (id(pm25_sensor).has_state()) {
+        it.printf(127, 17, id(font_small), TextAlign::TOP_RIGHT, "%.0f", id(pm25_sensor).state);
+      } else {
+        it.print(127, 17, id(font_small), TextAlign::TOP_RIGHT, "--");
+      }
+      it.print(56, 33, id(font_small), "PM10");
+      if (id(pm10_sensor).has_state()) {
+        it.printf(127, 33, id(font_small), TextAlign::TOP_RIGHT, "%.0f", id(pm10_sensor).state);
+      } else {
+        it.print(127, 33, id(font_small), TextAlign::TOP_RIGHT, "--");
+      }
+
+      it.line(0, 48, 127, 48);
+
+      // 底部：温湿度 + 单位
+      if (id(temp_sensor).has_state() && id(hum_sensor).has_state()) {
+        it.printf(0, 51, id(font_small), "%.1fC  %.0f%%",
+                  id(temp_sensor).state, id(hum_sensor).state);
+      } else {
+        it.print(0, 51, id(font_small), "--C  --%");
+      }
+      it.print(127, 51, id(font_small), TextAlign::TOP_RIGHT, "ug/m3");
 
 binary_sensor:
   - platform: status

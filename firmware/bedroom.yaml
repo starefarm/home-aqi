@@ -2,8 +2,8 @@
 substitutions:
   node_id: bedroom
   friendly_name: "卧室空气监测"
-  # 卧室夜间需要安静，120s 间歇采样同时降低风扇噪声并延长寿命
-  pms_update_interval: 120s
+  # 卧室保留 60s 间歇采样（30s 休眠静音 + 30s 唤醒采样）；如不在意微弱风声也可改为 30s
+  pms_update_interval: 60s
 
 packages:
   base: !include packages/base_esp32c3.yaml

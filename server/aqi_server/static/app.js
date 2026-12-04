@@ -246,5 +246,5 @@
   refreshSummary();
   refreshHistory();
   setInterval(refreshSummary, 10000);
-  setInterval(refreshHistory, 60000);
+  setInterval(refreshHistory, 30000);
 })();

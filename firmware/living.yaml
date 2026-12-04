@@ -2,7 +2,8 @@
 substitutions:
   node_id: living
   friendly_name: "客厅空气监测"
-  pms_update_interval: 120s
+  # 30s 连续采样（ESPHome pmsx003 最小支持间隔 30s），与 SHT40 同步更新 AQI/PM2.5/PM10
+  pms_update_interval: 30s
 
 packages:
   base: !include packages/base_esp32c3.yaml

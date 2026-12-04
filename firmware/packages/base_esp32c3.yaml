@@ -12,6 +12,7 @@ esp32:
 
 logger:
   hardware_uart: USB_SERIAL_JTAG
+  level: DEBUG
 
 ota:
   - platform: esphome
@@ -23,6 +24,7 @@ wifi:
   # ESP32-C3 SuperMini 部分批次板载陶瓷天线在默认满功率下容易掉线，8.5dB 通常最稳定；
   # 如果使用 XIAO ESP32C3/C6 或外置 IPEX 天线，可将下面这行注释掉恢复默认功率。
   output_power: 8.5dB
+  power_save_mode: none
   ap:
     ssid: "AQI-${node_id}-Fallback"
     password: !secret ap_password
@@ -52,7 +54,7 @@ i2c:
   sda: GPIO6
   scl: GPIO7
   scan: true
-  frequency: 100kHz
+  frequency: 400kHz
 
 sensor:
   - platform: wifi_signal

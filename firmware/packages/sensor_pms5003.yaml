@@ -1,24 +1,32 @@
 # 攀藤 PMS5003 / PMSA003 / PMS7003 颗粒物传感器（UART）
 # 注意：为了支持 update_interval > 30s 的间歇休眠（大幅延长激光头与风扇寿命），
 # 必须同时接好 RX 和 TX 两根线。
-# 接线（ESP32-C3 默认 UART 引脚）：
-#   ESP32 GPIO20 (RX) <-- PMS TX
-#   ESP32 GPIO21 (TX) --> PMS RX
+# 接线（ESP32-C3 UART 引脚，已按当前实测接线配置）：
+#   ESP32 GPIO21 (RX) <-- PMS TX
+#   ESP32 GPIO20 (TX) --> PMS RX
 #   5V                --> PMS VCC（PMS 风扇需 5V 供电，逻辑电平 3.3V 可直连）
 #   GND               --> PMS GND
 
+esphome:
+  on_boot:
+    priority: 200
+    then:
+      # 确保无论之前是否处于被动休眠模式，开机或 OTA 重启后都能先唤醒 PMS 风扇
+      - uart.write:
+          id: uart_pms
+          data: [0x42, 0x4D, 0xE4, 0x00, 0x01, 0x01, 0x74]
+
 uart:
   - id: uart_pms
-    rx_pin: GPIO20
-    tx_pin: GPIO21
+    rx_pin: GPIO21
+    tx_pin: GPIO20
     baud_rate: 9600
 
 sensor:
   - platform: pmsx003
     type: PMSX003
     uart_id: uart_pms
-    # 120s 间歇采样：每次休眠，读数前 30s 自动唤醒预热风扇
-    # 厨房节点如想更快捕捉油烟峰值，可在 kitchen.yaml 中覆盖为 30s
+    # <=30s 为连续测量（最快 30s 间隔，即时出数）；>30s（如 60s/120s）为间歇休眠延寿模式
     update_interval: ${pms_update_interval}
     pm_1_0:
       name: "PM1.0"
