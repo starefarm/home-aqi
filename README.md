@@ -30,6 +30,9 @@
 │   ├── aqi_server/           # 核心代码与内置 uPlot 前端
 │   ├── config.example.yaml   # 服务配置模板
 │   └── tests/                # 单元测试
+├── menubar/                  # macOS 原生菜单栏实时小组件（Swift）
+├── ios/                      # iOS Scriptable 桌面 / 锁屏小组件
+├── scripts/                  # macOS launchd 开机自启与副 IP 绑定脚本
 ├── enclosure/                # 3D 打印外壳（OpenSCAD 参数化模型 + 打印指南）
 ├── mosquitto/                # MQTT Broker 配置
 ├── docs/                     # 硬件 BOM、GitHub 同类调研、校准指南
@@ -87,10 +90,11 @@ uvx esphome run kitchen.yaml
 ## 未来升级路线
 
 - [x] 软件骨架、轻量看板、3D 外壳模型与首台原型选型
-- [ ] 第 1 台原型节点（客厅，含 1.3 寸 OLED）接线、刷机与真机联调
+- [x] 第 1 台原型节点（客厅，含 1.3 寸 OLED）接线、刷机与真机联调
+- [x] macOS 原生菜单栏小组件、launchd 自启与 iOS Scriptable 桌面小组件
 - [ ] 复购卧室/厨房节点、3D 打印 3 套外壳与 48h 并排校准
 - [ ] 后续如换房（三室两厅等）按需增配节点（看板自动扩展）
 - [ ] 可选：为新家具/装修房间启用 `sensor_hcho_sfa30.yaml`（甲醛）
 - [ ] 可选：为卧室启用 `sensor_co2_scd40.yaml`（CO₂）
 - [ ] 未来：客厅基准节点替换为 Sensirion SEN66（`sensor_sen66.yaml`）
-- [ ] 公开开源（MIT License）
+- [x] 公开开源（MIT License）
