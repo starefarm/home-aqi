@@ -67,6 +67,10 @@ def build_summary(settings: Settings, storage: Storage, status: NodeStatus, mqtt
             compliance.append({"metric": metric, "label": label, "value": _round(v), "limit": limit,
                                "unit": unit, "window": window, "ok": v <= limit})
 
+        aqi_now = compute_aqi(settings.aqi_standard, current.get("pm25"), current.get("pm10")) if fresh else None
+        aqi_1h = compute_aqi(settings.aqi_standard, a1.get("pm25"), a1.get("pm10"))
+        aqi_24h = compute_aqi(settings.aqi_standard, a24.get("pm25"), a24.get("pm10"))
+
         nodes.append({
             "id": nid,
             "name": cfg.name,
@@ -75,14 +79,18 @@ def build_summary(settings: Settings, storage: Storage, status: NodeStatus, mqtt
             "current": {m: _round(current.get(m)) for m in DISPLAY_METRICS if current.get(m) is not None},
             "pm25_raw": _round(current.get("pm25_raw")),
             "pm25_correction": current.get("pm25_correction"),
-            "aqi_1h": compute_aqi(settings.aqi_standard, a1.get("pm25"), a1.get("pm10")),
-            "aqi_24h": compute_aqi(settings.aqi_standard, a24.get("pm25"), a24.get("pm10")),
+            "aqi_now": aqi_now,
+            "aqi_1h": aqi_1h,
+            "aqi_24h": aqi_24h,
             "avg_1h": {m: _round(a1.get(m)) for m in ("pm25", "pm10", "co2", "hcho") if a1.get(m) is not None},
             "avg_24h": {m: _round(a24.get(m)) for m in ("pm25", "pm10") if a24.get(m) is not None},
             "compliance": compliance,
         })
 
-    worst = max((n["aqi_1h"]["aqi"] for n in nodes if n["online"] and n["aqi_1h"]), default=None)
+    worst = max(
+        ((n["aqi_now"] or n["aqi_1h"])["aqi"] for n in nodes if n["online"] and (n["aqi_now"] or n["aqi_1h"])),
+        default=None,
+    )
     return {
         "title": settings.title,
         "generated_at": now,

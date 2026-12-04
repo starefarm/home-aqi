@@ -54,9 +54,10 @@
   }
 
   function renderCard(node) {
+    const aqiMain = node.aqi_now || node.aqi_1h;
     const aqi1 = node.aqi_1h;
     const aqi24 = node.aqi_24h;
-    const accent = aqi1 ? aqi1.color : "#3b434f";
+    const accent = aqiMain ? aqiMain.color : "#3b434f";
     const cur = node.current || {};
     const metricKeys = ["pm25", "pm10", "pm1", "temperature", "humidity", "co2", "hcho", "voc_index", "nox_index"]
       .filter((k) => cur[k] !== undefined && cur[k] !== null);
@@ -82,7 +83,9 @@
 
     const rssi = cur.rssi !== undefined ? ` · ${cur.rssi} dBm` : "";
     const statusText = node.online ? `在线 · ${fmtTimeAgo(node.last_seen)}${rssi}` : `离线 · ${fmtTimeAgo(node.last_seen)}`;
-    const primaryText = aqi1 && aqi1.primary ? `首要污染物 ${aqi1.primary}` : (aqi1 ? "1小时均值 AQI" : "暂无足够数据");
+    const primaryText = aqiMain && aqiMain.primary
+      ? `实时 · 首要污染物 ${aqiMain.primary}`
+      : (aqiMain ? (node.aqi_now ? "实时颗粒物 AQI" : "1小时均值 AQI") : "暂无足够数据");
 
     return `
       <article class="card ${node.online ? "" : "offline"}" style="--accent: ${accent}">
@@ -91,15 +94,15 @@
           <div class="status"><span class="dot ${node.online ? "on" : "off"}"></span>${escapeHtml(statusText)}</div>
         </div>
         <div class="aqi-row">
-          <div class="aqi-num">${aqi1 ? aqi1.aqi : "--"}</div>
+          <div class="aqi-num">${aqiMain ? aqiMain.aqi : "--"}</div>
           <div class="aqi-meta">
-            <div class="aqi-level">${aqi1 ? escapeHtml(aqi1.level) : "等待上报"}</div>
+            <div class="aqi-level">${aqiMain ? escapeHtml(aqiMain.level) : "等待上报"}</div>
             <div class="aqi-caption">${escapeHtml(primaryText)}</div>
           </div>
-          ${aqi24 ? `
+          ${(aqi1 || aqi24) ? `
             <div class="aqi-24">
-              <div class="v" style="color:${aqi24.color}">${aqi24.aqi}</div>
-              <div class="l">24h AQI</div>
+              ${aqi1 ? `<div class="v" style="color:${aqi1.color}">${aqi1.aqi}</div><div class="l">1h AQI</div>` : ""}
+              ${aqi24 ? `<div class="l" style="margin-top:4px">24h: <strong style="color:${aqi24.color}">${aqi24.aqi}</strong></div>` : ""}
             </div>` : ""}
         </div>
         <div class="metrics">${metricsHtml || '<div class="metric"><div class="k">状态</div><div class="v">--</div></div>'}</div>
@@ -245,6 +248,6 @@
 
   refreshSummary();
   refreshHistory();
-  setInterval(refreshSummary, 10000);
-  setInterval(refreshHistory, 30000);
+  setInterval(refreshSummary, 5000);
+  setInterval(refreshHistory, 15000);
 })();

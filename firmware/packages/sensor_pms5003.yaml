@@ -31,17 +31,27 @@ sensor:
     pm_1_0:
       name: "PM1.0"
       state_topic: aqi/${node_id}/pm1
+      filters:
+        - throttle_average: ${pms_publish_interval}
     pm_2_5:
       id: pm25_sensor
       name: "PM2.5"
       state_topic: aqi/${node_id}/pm25
+      filters:
+        - throttle_average: ${pms_publish_interval}
     pm_2_5_std:
       name: "PM2.5 CF1"
       state_topic: aqi/${node_id}/pm25_cf1
+      filters:
+        - throttle_average: ${pms_publish_interval}
     pm_10_0:
       id: pm10_sensor
       name: "PM10"
       state_topic: aqi/${node_id}/pm10
+      filters:
+        - throttle_average: ${pms_publish_interval}
     pm_0_3um:
       name: "Particles >= 0.3um"
       state_topic: aqi/${node_id}/pm03_count
+      filters:
+        - throttle_average: ${pms_publish_interval}

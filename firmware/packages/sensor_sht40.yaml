@@ -7,7 +7,7 @@ sensor:
     i2c_id: bus_i2c
     address: 0x44
     precision: High
-    update_interval: 30s
+    update_interval: ${sht40_update_interval}
     temperature:
       id: temp_sensor
       name: "Temperature"

@@ -103,4 +103,8 @@ def process(raw: Mapping[str, float], node: NodeConfig, settings: Settings) -> D
             else:
                 method = "none (no humidity)"
         out["pm25_correction"] = method  # type: ignore[assignment]
+
+    # 物理一致性保护：PM10 定义上包含 PM2.5，避免仅修正 PM2.5 后出现 PM2.5 > PM10
+    if out.get("pm10") is not None and out.get("pm25") is not None:
+        out["pm10"] = max(out["pm10"], out["pm25"])  # type: ignore[type-var]
     return out

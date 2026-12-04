@@ -16,9 +16,10 @@ server/data/
 *.db-wal
 *.db-shm
 
-# Generated 3D exports
+# Generated 3D exports & macOS app bundles
 enclosure/*.stl
 enclosure/*.3mf
+menubar/*.app/
 
 # OS / Editor
 .DS_Store

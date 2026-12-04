@@ -3,8 +3,10 @@
 substitutions:
   node_id: kitchen
   friendly_name: "厨房空气监测"
-  # 30s 连续采样（更快捕捉炒菜油烟瞬态；ESPHome pmsx003 最小有效间隔为 30s）
-  pms_update_interval: 30s
+  # 0s 连续硬件流 + 10s 平均滤波，快速捕捉炒菜油烟峰值
+  pms_update_interval: 0s
+  pms_publish_interval: 10s
+  sht40_update_interval: 10s
 
 packages:
   base: !include packages/base_esp32c3.yaml

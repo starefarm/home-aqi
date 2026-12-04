@@ -67,12 +67,13 @@ def test_process_pipeline():
         name="客厅",
         calibration={"temperature": Calibration(a=1.0, b=-1.5)},
     )
-    out = process({"pm25": 40.0, "pm25_cf1": 45.0, "temperature": 25.0, "humidity": 50.0}, node, settings)
+    out = process({"pm25": 40.0, "pm25_cf1": 45.0, "pm10": 30.0, "temperature": 25.0, "humidity": 50.0}, node, settings)
     assert math.isclose(out["temperature"], 23.5)
     assert out["humidity"] > 50.0
     assert out["pm25_raw"] == 40.0
     assert out["pm25_correction"] == "epa2021"
     assert out["pm25"] != 40.0
+    assert out["pm10"] >= out["pm25"]
 
 
 def test_storage_mqtt_and_api():
@@ -109,6 +110,7 @@ def test_storage_mqtt_and_api():
     living = s["nodes"][0]
     assert living["id"] == "living"
     assert living["online"] is True
+    assert living["aqi_now"] is not None
     assert living["aqi_1h"] is not None
     assert living["current"]["hcho"] == 22.0
     assert any(c["metric"] == "hcho" and c["ok"] for c in living["compliance"])
