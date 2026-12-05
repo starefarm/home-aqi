@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <clipPath id="squircle">
+      <rect width="512" height="512" rx="112" ry="112"/>
+    </clipPath>
+    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0b131e"/>
+      <stop offset="55%" stop-color="#101b28"/>
+      <stop offset="100%" stop-color="#0d1520"/>
+    </linearGradient>
+    <radialGradient id="ambient" cx="32%" cy="32%" r="65%">
+      <stop offset="0%" stop-color="#22e584" stop-opacity="0.22"/>
+      <stop offset="55%" stop-color="#0ea5e9" stop-opacity="0.06"/>
+      <stop offset="100%" stop-color="#0b131e" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="aqiArc" x1="16%" y1="72%" x2="84%" y2="72%">
+      <stop offset="0%" stop-color="#10e87b"/>
+      <stop offset="32%" stop-color="#34d399"/>
+      <stop offset="56%" stop-color="#facc15"/>
+      <stop offset="78%" stop-color="#fb923c"/>
+      <stop offset="100%" stop-color="#f85149"/>
+    </linearGradient>
+    <linearGradient id="roofGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#34d399"/>
+      <stop offset="100%" stop-color="#38bdf8"/>
+    </linearGradient>
+  </defs>
+
+  <g clip-path="url(#squircle)">
+    <rect width="512" height="512" fill="url(#bg)"/>
+    <rect width="512" height="512" fill="url(#ambient)"/>
+    <circle cx="256" cy="264" r="126" fill="#0d1622" fill-opacity="0.72" stroke="#ffffff" stroke-opacity="0.07" stroke-width="2"/>
+    <path d="M 120.0 359.2 A 166 166 0 1 1 392.0 359.2"
+          fill="none" stroke="url(#aqiArc)" stroke-width="38" stroke-linecap="round"/>
+    <circle cx="98.1" cy="212.7" r="22" fill="#10e87b" fill-opacity="0.4"/>
+    <circle cx="98.1" cy="212.7" r="13" fill="#ffffff"/>
+    <path d="M 218 216 L 256 184 L 294 216"
+          fill="none" stroke="url(#roofGrad)" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/>
+    <text x="256" y="308" text-anchor="middle"
+          font-family="SF Pro Display, Helvetica Neue, Arial, sans-serif"
+          font-weight="800" font-size="92" letter-spacing="4" fill="#f8fafc">AQI</text>
+    <text x="256" y="416" text-anchor="middle"
+          font-family="SF Pro Display, Helvetica Neue, Arial, sans-serif"
+          font-weight="700" font-size="30" letter-spacing="8" fill="#6ee7b7">HOME</text>
+  </g>
+</svg>
