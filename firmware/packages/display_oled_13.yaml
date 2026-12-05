@@ -44,20 +44,57 @@ display:
       static constexpr float pm25_bps[8] = {0, 35, 75, 115, 150, 250, 350, 500};
       static constexpr float pm10_bps[8] = {0, 50, 150, 250, 350, 420, 500, 600};
 
+      auto epa2021 = [](float pm25_cf1, float rh) -> float {
+        float pa = std::max(0.0f, pm25_cf1);
+        if (pa == 0.0f) return 0.0f;
+        float out = 0.0f;
+        if (pa < 30.0f) {
+          out = 0.524f * pa - 0.0862f * rh + 5.75f;
+        } else if (pa < 50.0f) {
+          float w = pa / 20.0f - 1.5f;
+          out = (0.786f * w + 0.524f * (1.0f - w)) * pa - 0.0862f * rh + 5.75f;
+        } else if (pa < 210.0f) {
+          out = 0.786f * pa - 0.0862f * rh + 5.75f;
+        } else if (pa < 260.0f) {
+          float w = pa / 50.0f - 4.2f;
+          out = (0.69f * w + 0.786f * (1.0f - w)) * pa
+                - 0.0862f * rh * (1.0f - w)
+                + 2.966f * w
+                + 5.75f * (1.0f - w)
+                + 8.84e-4f * pa * pa * w;
+        } else {
+          out = 2.966f + 0.69f * pa + 8.84e-4f * pa * pa;
+        }
+        return std::max(0.0f, out);
+      };
+
       // 顶部状态栏：节点名 + Wi-Fi 状态
       it.printf(0, 0, id(font_small), "%s", "${node_id}");
       it.printf(127, 0, id(font_small), TextAlign::TOP_RIGHT,
                 id(wifi_connected).state ? "WiFi OK" : "No WiFi");
       it.line(0, 13, 127, 13);
 
-      // 中部左侧：中国 HJ 633-2012 综合 AQI（取 PM2.5 / PM10 分指数最大值）
-      bool has_pm = id(pm25_sensor).has_state() || id(pm10_sensor).has_state();
-      int aqi = 0;
-      if (id(pm25_sensor).has_state()) {
-        aqi = std::max(aqi, calc_iaqi(id(pm25_sensor).state, pm25_bps));
+      // 与服务端保持一致：对 PM2.5 做 EPA 2021 湿度修正（MQTT 仍上报原始值）
+      bool has_pm25 = id(pm25_sensor).has_state();
+      bool has_pm10 = id(pm10_sensor).has_state();
+      bool has_pm = has_pm25 || has_pm10;
+      float pm25_disp = has_pm25 ? id(pm25_sensor).state : 0.0f;
+      if (has_pm25 && id(hum_sensor).has_state()) {
+        float src = id(pm25_cf1_sensor).has_state() ? id(pm25_cf1_sensor).state : pm25_disp;
+        pm25_disp = epa2021(src, id(hum_sensor).state);
       }
-      if (id(pm10_sensor).has_state()) {
-        aqi = std::max(aqi, calc_iaqi(id(pm10_sensor).state, pm10_bps));
+      float pm10_disp = has_pm10 ? id(pm10_sensor).state : 0.0f;
+      if (has_pm10 && has_pm25) {
+        pm10_disp = std::max(pm10_disp, pm25_disp);
+      }
+
+      // 中部左侧：中国 HJ 633-2012 综合 AQI（取 PM2.5 / PM10 分指数最大值）
+      int aqi = 0;
+      if (has_pm25) {
+        aqi = std::max(aqi, calc_iaqi(pm25_disp, pm25_bps));
+      }
+      if (has_pm10) {
+        aqi = std::max(aqi, calc_iaqi(pm10_disp, pm10_bps));
       }
       const char *grade = "WAIT";
       if (has_pm) {
@@ -77,16 +114,16 @@ display:
 
       it.line(52, 15, 52, 46);
 
-      // 中部右侧：PM2.5 与 PM10（原始值，ug/m3）
+      // 中部右侧：PM2.5（EPA 2021 湿度修正后）与 PM10（ug/m3）
       it.print(56, 17, id(font_small), "PM2.5");
-      if (id(pm25_sensor).has_state()) {
-        it.printf(127, 17, id(font_small), TextAlign::TOP_RIGHT, "%.0f", id(pm25_sensor).state);
+      if (has_pm25) {
+        it.printf(127, 17, id(font_small), TextAlign::TOP_RIGHT, "%.0f", pm25_disp);
       } else {
         it.print(127, 17, id(font_small), TextAlign::TOP_RIGHT, "--");
       }
       it.print(56, 33, id(font_small), "PM10");
-      if (id(pm10_sensor).has_state()) {
-        it.printf(127, 33, id(font_small), TextAlign::TOP_RIGHT, "%.0f", id(pm10_sensor).state);
+      if (has_pm10) {
+        it.printf(127, 33, id(font_small), TextAlign::TOP_RIGHT, "%.0f", pm10_disp);
       } else {
         it.print(127, 33, id(font_small), TextAlign::TOP_RIGHT, "--");
       }

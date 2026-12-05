@@ -40,6 +40,7 @@ sensor:
       filters:
         - throttle_average: ${pms_publish_interval}
     pm_2_5_std:
+      id: pm25_cf1_sensor
       name: "PM2.5 CF1"
       state_topic: aqi/${node_id}/pm25_cf1
       filters:
