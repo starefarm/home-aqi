@@ -20,18 +20,37 @@ struct ComplianceItem: Decodable {
     let ok: Bool
 }
 
+struct NodeExtra: Decodable {
+    let kind: String?
+    let pres_trend: String?
+    let pres_delta_hpa: Double?
+    let altitude_m: Double?
+    let sea_level_hpa: Double?
+    let city: String?
+    let fw_version: Int?
+}
+
+struct NetworkStatus: Decodable {
+    let expected_lan_ip: String?
+    let local_ips: [String]?
+    let lan_ip_ok: Bool
+}
+
 struct NodeSummary: Decodable {
     let id: String
     let name: String
+    let device: String?
     let online: Bool
     let last_seen: Double?
     let current: [String: Double]
+    let last_known: [String: Double]?
     let pm25_raw: Double?
     let pm25_correction: String?
     let aqi_now: AqiInfo?
     let aqi_1h: AqiInfo?
     let aqi_24h: AqiInfo?
     let compliance: [ComplianceItem]
+    let extra: NodeExtra?
 }
 
 struct SummaryResponse: Decodable {
@@ -40,6 +59,7 @@ struct SummaryResponse: Decodable {
     let aqi_standard: String
     let pm_correction: String
     let mqtt_connected: Bool
+    let network: NetworkStatus?
     let house_aqi: AqiInfo?
     let nodes: [NodeSummary]
 }
@@ -176,23 +196,41 @@ final class MenuBarAppDelegate: NSObject, NSApplicationDelegate {
         guard let button = statusItem.button else { return }
         if let summary = latestSummary {
             let onlineNodes = summary.nodes.filter { $0.online }
+            let ipMissing = (summary.network?.lan_ip_ok == false)
+            let stmOnline = onlineNodes.first { $0.extra?.kind == "stm32_env" }
+
             if let house = summary.house_aqi {
                 button.image = makeDotImage(color: colorFromHex(house.color))
-                if onlineNodes.count == 1, let pm25 = onlineNodes[0].current["pm25"] {
+                if let stm = stmOnline, let t = stm.current["temperature"] {
+                    button.title = String(format: " AQI %d · %.1f°C", house.aqi, t)
+                } else if let pmNode = onlineNodes.first(where: { $0.current["pm25"] != nil }),
+                          let pm25 = pmNode.current["pm25"] {
                     button.title = String(format: " AQI %d · %.0fµg", house.aqi, pm25)
                 } else {
                     button.title = " AQI \(house.aqi) \(house.level)"
                 }
+            } else if let stm = stmOnline, let t = stm.current["temperature"] {
+                button.image = makeDotImage(color: .systemPurple)
+                if let h = stm.current["humidity"], let alt = stm.extra?.altitude_m ?? stm.current["altitude"] {
+                    button.title = String(format: " %.1f°C · %.0f%% · %.0fm", t, h, alt)
+                } else if let h = stm.current["humidity"] {
+                    button.title = String(format: " %.1f°C · %.0f%%", t, h)
+                } else {
+                    button.title = String(format: " %.1f°C", t)
+                }
             } else if !onlineNodes.isEmpty {
                 button.image = makeDotImage(color: .systemBlue)
-                button.title = " AQI --"
+                button.title = " 环境在线"
+            } else if ipMissing {
+                button.image = makeDotImage(color: .systemOrange)
+                button.title = " 缺少副IP"
             } else {
                 button.image = makeDotImage(color: .systemGray)
-                button.title = " AQI 离线"
+                button.title = " 环境离线"
             }
         } else {
             button.image = makeDotImage(color: .systemRed)
-            button.title = " AQI 断开"
+            button.title = " 服务断开"
         }
         rebuildMenu()
     }
@@ -222,20 +260,37 @@ final class MenuBarAppDelegate: NSObject, NSApplicationDelegate {
             df.dateFormat = "HH:mm:ss"
             let timeStr = df.string(from: Date(timeIntervalSince1970: summary.generated_at))
             addDisabledItem(menu, title: "\(mqttState) · 更新于 \(timeStr)")
+            if let net = summary.network, !net.lan_ip_ok, let expected = net.expected_lan_ip {
+                addDisabledItem(menu, title: "⚠️ 本机未绑定 \(expected)，板子无法回连")
+            }
             menu.addItem(.separator())
 
             if summary.nodes.isEmpty {
                 addDisabledItem(menu, title: "暂无已接入传感器节点")
             } else {
                 for node in summary.nodes {
-                    let rssiText = node.current["rssi"].map { String(format: " · %.0f dBm", $0) } ?? ""
+                    let vals = node.online ? node.current : (node.last_known ?? node.current)
+                    let staleSuffix = (!node.online && !vals.isEmpty) ? " · 上次" : ""
+                    let devTag: String
+                    if let dev = node.device {
+                        if let fw = node.extra?.fw_version {
+                            devTag = " [\(dev) v\(fw)]"
+                        } else {
+                            devTag = " [\(dev)]"
+                        }
+                    } else {
+                        devTag = ""
+                    }
+                    let rssiText = vals["rssi"].map { String(format: " · %.0f dBm", $0) } ?? ""
                     let statusDesc = node.online
                         ? "在线 · \(formatAgo(node.last_seen))\(rssiText)"
                         : "离线 · \(formatAgo(node.last_seen))"
-                    let header = NSMenuItem(title: "\(node.name)（\(statusDesc)）", action: nil, keyEquivalent: "")
+                    let header = NSMenuItem(title: "\(node.name)\(devTag)（\(statusDesc)）", action: nil, keyEquivalent: "")
                     header.isEnabled = false
                     if let aqiMain = node.aqi_now ?? node.aqi_1h, node.online {
                         header.image = makeDotImage(color: colorFromHex(aqiMain.color), diameter: 8)
+                    } else if node.online {
+                        header.image = makeDotImage(color: .systemPurple, diameter: 8)
                     } else {
                         header.image = makeDotImage(color: .systemGray, diameter: 8)
                     }
@@ -249,38 +304,51 @@ final class MenuBarAppDelegate: NSObject, NSApplicationDelegate {
                     }
 
                     var pmParts: [String] = []
-                    if let pm25 = node.current["pm25"] {
-                        if let raw = node.pm25_raw, abs(raw - pm25) >= 0.5 {
+                    if let pm25 = vals["pm25"] {
+                        if node.online, let raw = node.pm25_raw, abs(raw - pm25) >= 0.5 {
                             pmParts.append(String(format: "PM2.5: %.1f (原%.0f)", pm25, raw))
                         } else {
                             pmParts.append(String(format: "PM2.5: %.1f", pm25))
                         }
                     }
-                    if let pm10 = node.current["pm10"] {
+                    if let pm10 = vals["pm10"] {
                         pmParts.append(String(format: "PM10: %.1f", pm10))
                     }
-                    if let pm1 = node.current["pm1"] {
+                    if let pm1 = vals["pm1"] {
                         pmParts.append(String(format: "PM1: %.0f", pm1))
                     }
                     if !pmParts.isEmpty {
-                        addDisabledItem(menu, title: pmParts.joined(separator: "  ") + " µg/m³", indent: 1)
+                        addDisabledItem(menu, title: pmParts.joined(separator: "  ") + " µg/m³\(staleSuffix)", indent: 1)
                     }
 
                     var envParts: [String] = []
-                    if let temp = node.current["temperature"] {
+                    if let temp = vals["temperature"] {
                         envParts.append(String(format: "温度: %.1f °C", temp))
                     }
-                    if let hum = node.current["humidity"] {
+                    if let hum = vals["humidity"] {
                         envParts.append(String(format: "湿度: %.1f%%", hum))
                     }
-                    if let co2 = node.current["co2"] {
+                    if let co2 = vals["co2"] {
                         envParts.append(String(format: "CO₂: %.0f ppm", co2))
                     }
-                    if let hcho = node.current["hcho"] {
+                    if let hcho = vals["hcho"] {
                         envParts.append(String(format: "甲醛: %.1f µg/m³", hcho))
                     }
                     if !envParts.isEmpty {
-                        addDisabledItem(menu, title: envParts.joined(separator: "   "), indent: 1)
+                        addDisabledItem(menu, title: envParts.joined(separator: "   ") + staleSuffix, indent: 1)
+                    }
+
+                    var baroParts: [String] = []
+                    if let pres = vals["pressure"] {
+                        let trendKey = node.extra?.pres_trend ?? "steady"
+                        let trendStr = trendKey == "rising" ? "↑趋晴" : (trendKey == "falling" ? "↓趋阴" : "→平稳")
+                        baroParts.append(String(format: "气压: %.2f hPa (%@)", pres, trendStr))
+                    }
+                    if let alt = node.extra?.altitude_m ?? vals["altitude"] {
+                        baroParts.append(String(format: "海拔: %.0f m", alt))
+                    }
+                    if !baroParts.isEmpty {
+                        addDisabledItem(menu, title: baroParts.joined(separator: "   "), indent: 1)
                     }
 
                     for item in node.compliance {

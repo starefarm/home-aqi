@@ -71,9 +71,10 @@ class MqttIngest:
         if settings.mqtt_username:
             self.client.username_pw_set(settings.mqtt_username, settings.mqtt_password)
         self.client.on_connect = self._on_connect
+        self.client.on_connect_fail = self._on_connect_fail
         self.client.on_disconnect = self._on_disconnect
         self.client.on_message = self._on_message
-        self.client.reconnect_delay_set(min_delay=1, max_delay=30)
+        self.client.reconnect_delay_set(min_delay=1, max_delay=15)
 
     def _on_connect(self, client, userdata, flags, reason_code, properties=None):
         if reason_code.is_failure:
@@ -83,6 +84,10 @@ class MqttIngest:
         topic = f"{self.settings.topic_prefix.strip('/')}/+/+"
         client.subscribe(topic)
         log.info("MQTT connected to %s:%s, subscribed %s", self.settings.mqtt_host, self.settings.mqtt_port, topic)
+
+    def _on_connect_fail(self, client, userdata):
+        self.connected = False
+        log.warning("MQTT connect attempt to %s:%s failed; will retry", self.settings.mqtt_host, self.settings.mqtt_port)
 
     def _on_disconnect(self, client, userdata, flags, reason_code, properties=None):
         self.connected = False

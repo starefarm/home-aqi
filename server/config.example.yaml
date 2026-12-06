@@ -25,11 +25,23 @@ pm_correction: epa2021
 # 节点超过多少秒未上报视为离线（PMS 间歇采样 120s 时建议 300s）
 offline_after_seconds: 300
 
+# 可选：本机局域网目标 IP 自检（双 DHCP 环境下提醒副 IP 是否生效）
+# network:
+#   expected_lan_ip: "192.168.1.100"
+
+# 可选：桥接本地 HTTP 环境监测站（如 STM32 温湿度+气压+海拔+Wi-Fi OTA 服务）
+# env_station:
+#   enabled: true
+#   url: "http://127.0.0.1:8765"
+#   node_id: bedroom
+#   poll_interval: 5
+
 # 一室一厅 + 厨房：三个点位
 # calibration 系数通过 `aqi-server calibrate` 并排校准后填入
 nodes:
   living:
     name: "客厅"
+    device: "ESP32-C3"
     calibration:
       # pm25: { a: 1.0000, b: 0.0 }
       # temperature: { a: 1.0000, b: -1.5 }

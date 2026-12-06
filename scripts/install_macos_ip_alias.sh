@@ -60,16 +60,17 @@ cat > "${PLIST_PATH}" <<EOF
   <array>
     <string>/bin/sh</string>
     <string>-c</string>
-    <string>/sbin/ifconfig ${IFACE} | /usr/bin/grep -q "inet ${ALIAS_IP} " || /sbin/ifconfig ${IFACE} alias ${ALIAS_IP} ${NETMASK}</string>
+    <string>/sbin/ifconfig ${IFACE} 2>/dev/null | /usr/bin/grep -q "inet ${ALIAS_IP} " || /sbin/ifconfig ${IFACE} alias ${ALIAS_IP} ${NETMASK} 2>/dev/null || true</string>
   </array>
   <key>RunAtLoad</key>
   <true/>
   <key>StartInterval</key>
-  <integer>60</integer>
+  <integer>15</integer>
   <key>WatchPaths</key>
   <array>
     <string>/Library/Preferences/SystemConfiguration/NetworkInterfaces.plist</string>
     <string>/Library/Preferences/SystemConfiguration/preferences.plist</string>
+    <string>/Library/Preferences/SystemConfiguration/com.apple.airport.preferences.plist</string>
   </array>
 </dict>
 </plist>

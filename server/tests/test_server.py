@@ -144,3 +144,72 @@ def test_colocation_calibration():
 
     a, b, r2 = linear_fit([1, 2, 3, 4], [3, 5, 7, 9])
     assert math.isclose(a, 2.0) and math.isclose(b, 1.0) and math.isclose(r2, 1.0)
+
+
+def test_reconnect_clears_stale_offline_and_unified_http_node():
+    from aqi_server.config import EnvStationConfig
+
+    storage = Storage(":memory:")
+    settings = Settings(
+        aqi_standard="cn",
+        pm_correction="epa2021",
+        env_station=EnvStationConfig(enabled=True, url="http://127.0.0.1:8765", node_id="bedroom"),
+        nodes=[
+            NodeConfig(id="living", name="客厅", device="ESP32-C3"),
+            NodeConfig(id="bedroom", name="卧室", device="STM32F401"),
+        ],
+    )
+    app = create_app(settings, storage=storage, start_background=False)
+    status: NodeStatus = app.state.status
+
+    # Simulate ESP32 going offline via LWT, then reconnecting and sending telemetry
+    # without re-sending birth status.
+    status.set("living", False)
+    status._status["living"]["ts"] = time.time() - 5.0
+    assert handle_message(settings, storage, status, "aqi/living/pm25", b"20.0") is True
+    assert handle_message(settings, storage, status, "aqi/living/temperature", b"23.0") is True
+    assert handle_message(settings, storage, status, "aqi/living/humidity", b"50.0") is True
+
+    client = TestClient(app)
+
+    # Simulate STM32 pushing unified reading via HTTP ingest
+    now_ts = time.time()
+    resp = client.post(
+        "/api/nodes/bedroom/ingest",
+        json={
+            "timestamp": now_ts,
+            "metrics": {"temperature": 21.8, "humidity": 68.5, "pressure": 943.25, "altitude": 510.2},
+            "extra": {
+                "temp": 21.8,
+                "humi": 68.5,
+                "pres": 943.25,
+                "pres_trend": "rising",
+                "pres_delta_hpa": 0.72,
+                "altitude_m": 510,
+                "altitude_raw_m": 510.2,
+                "sea_level_hpa": 1002.3,
+                "sea_level_source": "auto",
+                "city": "成都",
+                "mode": "auto",
+                "timestamp": now_ts,
+                "online": True,
+                "fw_version": 3,
+            },
+        },
+    )
+    assert resp.status_code == 200 and resp.json()["ok"] is True
+
+    summary = client.get("/api/summary").json()
+    by_id = {n["id"]: n for n in summary["nodes"]}
+    assert by_id["living"]["online"] is True
+    assert by_id["bedroom"]["online"] is True
+    assert by_id["bedroom"]["device"] == "STM32F401"
+    assert by_id["bedroom"]["current"]["pressure"] == 943.25
+    assert by_id["bedroom"]["extra"]["pres_trend"] == "rising"
+    assert by_id["bedroom"]["extra"]["fw_version"] == 3
+
+    # Both rooms appear on unified temperature chart; bedroom appears on pressure chart
+    h_temp = client.get("/api/history?metric=temperature&hours=6").json()
+    assert {s["id"] for s in h_temp["series"]} == {"living", "bedroom"}
+    h_pres = client.get("/api/history?metric=pressure&hours=6").json()
+    assert [s["id"] for s in h_pres["series"]] == ["bedroom"]

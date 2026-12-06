@@ -6,8 +6,8 @@
   <meta name="theme-color" content="#0e1116" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <meta name="apple-mobile-web-app-title" content="Home AQI" />
-  <title>家庭空气质量</title>
+  <meta name="apple-mobile-web-app-title" content="家庭环境" />
+  <title>家庭环境监测</title>
   <link rel="icon" type="image/svg+xml" href="favicon.svg" />
   <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png" />
   <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png" />
@@ -18,20 +18,23 @@
 <body>
   <header class="topbar">
     <div class="brand">
-      <h1 id="title">家庭空气质量</h1>
+      <h1 id="title">家庭环境监测</h1>
       <span class="sub" id="subtitle">—</span>
     </div>
     <div class="house" id="house">
-      <span class="house-label">全屋</span>
+      <span class="house-label">全屋 AQI</span>
       <span class="house-aqi" id="house-aqi">--</span>
       <span class="house-level" id="house-level">等待数据</span>
     </div>
     <div class="conn">
-      <span class="dot" id="mqtt-dot"></span><span id="mqtt-text">MQTT</span>
+      <span class="conn-item"><span class="dot" id="mqtt-dot"></span><span id="mqtt-text">MQTT</span></span>
+      <span class="conn-item" id="stm-conn" hidden><span class="sep">·</span><span class="dot" id="stm-dot"></span><span id="stm-text">STM32</span></span>
       <span class="sep">·</span>
       <span id="updated">--</span>
     </div>
   </header>
+
+  <div class="alert-banner" id="net-alert" hidden></div>
 
   <main>
     <section class="cards" id="cards"></section>
@@ -46,6 +49,7 @@
           <button data-metric="humidity">湿度</button>
         </div>
         <div class="tabs" id="range-tabs">
+          <button data-hours="1">1小时</button>
           <button data-hours="6">6小时</button>
           <button data-hours="24" class="active">24小时</button>
           <button data-hours="168">7天</button>
@@ -54,6 +58,76 @@
       </div>
       <div id="chart" class="chart"></div>
       <div class="chart-empty" id="chart-empty" hidden>暂无历史数据</div>
+    </section>
+
+    <section class="tools-grid" id="stm32-tools" hidden>
+      <div class="panel tool-panel">
+        <div class="tool-head">
+          <div>
+            <h3>卧室 STM32 · 气压与海拔基准校准</h3>
+            <span class="sub" id="cal-summary">Open-Meteo 自动同步 / 手动基准 / 温湿度偏置</span>
+          </div>
+          <button class="ghost" id="cal-toggle" type="button">展开</button>
+        </div>
+        <div class="tool-body" id="cal-body" hidden>
+          <p class="hint">海拔 = 44330 × [1 − (实测气压 / 海平面气压)<sup>0.1903</sup>]。修改后会实时同步给卧室 STM32 的 OLED 屏幕。</p>
+          <div class="form-row">
+            <label for="in-city">所在城市</label>
+            <input id="in-city" type="text" placeholder="例如 成都" />
+            <button class="primary" id="btn-city" type="button">应用城市</button>
+            <span class="unit" id="city-now"></span>
+          </div>
+          <div class="form-row">
+            <label>基准模式</label>
+            <div class="modes">
+              <button class="modebtn" data-mode="auto" type="button">自动天气同步</button>
+              <button class="modebtn" data-mode="manual" type="button">手动基准</button>
+            </div>
+          </div>
+          <div class="form-row">
+            <label for="in-sea">已知海平面气压</label>
+            <input id="in-sea" type="number" step="0.1" placeholder="例如 1013.2" />
+            <span class="unit">hPa</span>
+            <button class="primary" id="btn-sea" type="button">应用</button>
+          </div>
+          <div class="form-row">
+            <label for="in-alt">已知真实海拔</label>
+            <input id="in-alt" type="number" step="1" placeholder="例如 510" />
+            <span class="unit">m</span>
+            <button class="primary" id="btn-alt" type="button">反算并应用</button>
+          </div>
+          <div class="form-row">
+            <label for="in-temp-off">温度 / 湿度偏置</label>
+            <input id="in-temp-off" type="number" step="0.1" placeholder="0.0" class="short" />
+            <span class="unit">°C</span>
+            <input id="in-humi-off" type="number" step="0.1" placeholder="0.0" class="short" />
+            <span class="unit">%RH</span>
+            <button class="primary" id="btn-offsets" type="button">应用补偿</button>
+          </div>
+          <div class="tool-msg" id="cal-msg"></div>
+        </div>
+      </div>
+
+      <div class="panel tool-panel">
+        <div class="tool-head">
+          <div>
+            <h3>卧室 STM32 · Wi-Fi OTA 无线升级</h3>
+            <span class="sub" id="ota-summary">设备固件: — · 待升级包: 无</span>
+          </div>
+          <button class="ghost" id="ota-toggle" type="button">展开</button>
+        </div>
+        <div class="tool-body" id="ota-body" hidden>
+          <p class="hint">选择链接在 <code>0x08008000</code> 的 <code>firmware.bin</code> 上传后，STM32 下次上报会自动分片拉取、CRC32 校验并重启生效。</p>
+          <div class="form-row">
+            <label for="in-ota-ver">新版本号</label>
+            <input id="in-ota-ver" type="number" step="1" min="1" placeholder="例如 4" class="short" />
+            <input id="in-ota-file" type="file" accept=".bin" class="file-input" />
+            <button class="primary" id="btn-ota-upload" type="button">上传并升级</button>
+            <button class="ghost" id="btn-ota-clear" type="button">清除待升级</button>
+          </div>
+          <div class="tool-msg" id="ota-msg"></div>
+        </div>
+      </div>
     </section>
   </main>
 

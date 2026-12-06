@@ -25,6 +25,8 @@ wifi:
   # 如果使用 XIAO ESP32C3/C6 或外置 IPEX 天线，可将下面这行注释掉恢复默认功率。
   output_power: 8.5dB
   power_save_mode: none
+  # 断网或路由器异常时最多 5 分钟自动软复位重连，避免长期僵死
+  reboot_timeout: 5min
   ap:
     ssid: "AQI-${node_id}-Fallback"
     password: !secret ap_password
@@ -37,6 +39,8 @@ mqtt:
   # 如在 Mosquitto 中启用了密码，取消下面两行注释：
   # username: !secret mqtt_username
   # password: !secret mqtt_password
+  keepalive: 15s
+  reboot_timeout: 5min
   discovery: false
   topic_prefix: aqi/${node_id}
   birth_message:

@@ -19,7 +19,17 @@ class Calibration:
 class NodeConfig:
     id: str
     name: str
+    device: Optional[str] = None
     calibration: Dict[str, Calibration] = field(default_factory=dict)
+
+
+@dataclass
+class EnvStationConfig:
+    enabled: bool = False
+    url: str = "http://127.0.0.1:8765"
+    node_id: str = "bedroom"
+    poll_interval: float = 5.0
+    timeout: float = 3.0
 
 
 @dataclass
@@ -36,7 +46,9 @@ class Settings:
     aqi_standard: str = "cn"  # cn | us
     pm_correction: str = "epa2021"  # none | epa2021
     offline_after_seconds: int = 300
-    title: str = "家庭空气质量"
+    title: str = "家庭环境监测"
+    expected_lan_ip: Optional[str] = None
+    env_station: EnvStationConfig = field(default_factory=EnvStationConfig)
     nodes: List[NodeConfig] = field(default_factory=list)
 
     def node(self, node_id: str) -> NodeConfig:
@@ -58,7 +70,14 @@ def _parse_nodes(raw: dict) -> List[NodeConfig]:
         for metric, c in (spec.get("calibration") or {}).items():
             c = c or {}
             cal[metric] = Calibration(a=float(c.get("a", 1.0)), b=float(c.get("b", 0.0)))
-        nodes.append(NodeConfig(id=str(node_id), name=str(spec.get("name", node_id)), calibration=cal))
+        nodes.append(
+            NodeConfig(
+                id=str(node_id),
+                name=str(spec.get("name", node_id)),
+                device=str(spec["device"]) if spec.get("device") else None,
+                calibration=cal,
+            )
+        )
     return nodes
 
 
@@ -73,6 +92,15 @@ def load_settings(path: Optional[str]) -> Settings:
     mqtt = data.get("mqtt") or {}
     http = data.get("http") or {}
     storage = data.get("storage") or {}
+    network = data.get("network") or {}
+    env_raw = data.get("env_station") or {}
+    env_cfg = EnvStationConfig(
+        enabled=bool(env_raw.get("enabled", False)),
+        url=str(env_raw.get("url", EnvStationConfig.url)).rstrip("/"),
+        node_id=str(env_raw.get("node_id", EnvStationConfig.node_id)),
+        poll_interval=float(env_raw.get("poll_interval", EnvStationConfig.poll_interval)),
+        timeout=float(env_raw.get("timeout", EnvStationConfig.timeout)),
+    )
     s = Settings(
         mqtt_host=mqtt.get("host", Settings.mqtt_host),
         mqtt_port=int(mqtt.get("port", Settings.mqtt_port)),
@@ -87,6 +115,8 @@ def load_settings(path: Optional[str]) -> Settings:
         pm_correction=str(data.get("pm_correction", Settings.pm_correction)).lower(),
         offline_after_seconds=int(data.get("offline_after_seconds", Settings.offline_after_seconds)),
         title=str(data.get("title", Settings.title)),
+        expected_lan_ip=str(network["expected_lan_ip"]).strip() if network.get("expected_lan_ip") else None,
+        env_station=env_cfg,
         nodes=_parse_nodes(data.get("nodes") or {}),
     )
     if s.aqi_standard not in ("cn", "us"):

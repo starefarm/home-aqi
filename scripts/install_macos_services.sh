@@ -30,6 +30,8 @@ cat > "$AGENTS_DIR/com.starefarm.home-aqi.mosquitto.plist" << EOF
   <true/>
   <key>KeepAlive</key>
   <true/>
+  <key>ThrottleInterval</key>
+  <integer>5</integer>
   <key>StandardOutPath</key>
   <string>$LOG_DIR/mosquitto.log</string>
   <key>StandardErrorPath</key>
@@ -59,6 +61,8 @@ cat > "$AGENTS_DIR/com.starefarm.home-aqi.server.plist" << EOF
   <true/>
   <key>KeepAlive</key>
   <true/>
+  <key>ThrottleInterval</key>
+  <integer>5</integer>
   <key>StandardOutPath</key>
   <string>$LOG_DIR/server.log</string>
   <key>StandardErrorPath</key>
@@ -97,6 +101,10 @@ for label in com.starefarm.home-aqi.mosquitto com.starefarm.home-aqi.server com.
   plist="$AGENTS_DIR/$label.plist"
   if [ -f "$plist" ]; then
     launchctl bootout "gui/$UID_NUM/$label" 2>/dev/null || true
+    for _ in $(seq 1 20); do
+      launchctl print "gui/$UID_NUM/$label" >/dev/null 2>&1 || break
+      sleep 0.2
+    done
     launchctl bootstrap "gui/$UID_NUM" "$plist"
   fi
 done
