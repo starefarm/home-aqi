@@ -25,20 +25,20 @@ INDOOR_LIMITS = [
 ]
 
 DISPLAY_METRICS = [
-    "pm25", "pm10", "pm1",
+    "pm25", "pm10", "pm1", "pm03_count",
     "temperature", "humidity",
     "pressure", "altitude",
     "hcho", "co2", "voc_index", "nox_index", "rssi",
 ]
 
 HISTORY_METRICS = {
-    "pm25", "pm10", "pm1",
+    "pm25", "pm10", "pm1", "pm03_count",
     "temperature", "humidity",
     "pressure", "altitude",
     "hcho", "co2", "voc_index", "nox_index", "aqi",
 }
 
-_METRIC_DIGITS = {"pressure": 2, "altitude": 1}
+_METRIC_DIGITS = {"pressure": 2, "altitude": 1, "pm03_count": 0}
 
 _NICE_BUCKETS = [60, 120, 300, 600, 900, 1800, 3600, 7200, 10800, 21600, 43200, 86400]
 
@@ -77,11 +77,16 @@ def local_ipv4_addresses(ttl: float = 10.0) -> List[str]:
 
 def network_status(settings: Settings) -> Dict[str, Any]:
     ips = local_ipv4_addresses()
-    expected = settings.expected_lan_ip
+    expected_list = list(settings.expected_lan_ips)
+    if settings.expected_lan_ip and settings.expected_lan_ip not in expected_list:
+        expected_list.insert(0, settings.expected_lan_ip)
+    missing = [ip for ip in expected_list if ip not in ips]
     return {
-        "expected_lan_ip": expected,
+        "expected_lan_ip": expected_list[0] if expected_list else None,
+        "expected_lan_ips": expected_list,
+        "missing_lan_ips": missing,
         "local_ips": ips,
-        "lan_ip_ok": (expected in ips) if expected else True,
+        "lan_ip_ok": len(missing) == 0,
     }
 
 

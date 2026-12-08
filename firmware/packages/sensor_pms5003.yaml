@@ -52,6 +52,7 @@ sensor:
       filters:
         - throttle_average: ${pms_publish_interval}
     pm_0_3um:
+      id: pm03_count_sensor
       name: "Particles >= 0.3um"
       state_topic: aqi/${node_id}/pm03_count
       filters:

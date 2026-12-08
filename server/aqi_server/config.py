@@ -48,6 +48,7 @@ class Settings:
     offline_after_seconds: int = 300
     title: str = "家庭环境监测"
     expected_lan_ip: Optional[str] = None
+    expected_lan_ips: List[str] = field(default_factory=list)
     env_station: EnvStationConfig = field(default_factory=EnvStationConfig)
     nodes: List[NodeConfig] = field(default_factory=list)
 
@@ -101,6 +102,14 @@ def load_settings(path: Optional[str]) -> Settings:
         poll_interval=float(env_raw.get("poll_interval", EnvStationConfig.poll_interval)),
         timeout=float(env_raw.get("timeout", EnvStationConfig.timeout)),
     )
+    expected_ips: List[str] = []
+    if network.get("expected_lan_ip"):
+        expected_ips.append(str(network["expected_lan_ip"]).strip())
+    for ip in network.get("expected_lan_ips") or []:
+        ip_s = str(ip).strip()
+        if ip_s and ip_s not in expected_ips:
+            expected_ips.append(ip_s)
+
     s = Settings(
         mqtt_host=mqtt.get("host", Settings.mqtt_host),
         mqtt_port=int(mqtt.get("port", Settings.mqtt_port)),
@@ -115,7 +124,8 @@ def load_settings(path: Optional[str]) -> Settings:
         pm_correction=str(data.get("pm_correction", Settings.pm_correction)).lower(),
         offline_after_seconds=int(data.get("offline_after_seconds", Settings.offline_after_seconds)),
         title=str(data.get("title", Settings.title)),
-        expected_lan_ip=str(network["expected_lan_ip"]).strip() if network.get("expected_lan_ip") else None,
+        expected_lan_ip=expected_ips[0] if expected_ips else None,
+        expected_lan_ips=expected_ips,
         env_station=env_cfg,
         nodes=_parse_nodes(data.get("nodes") or {}),
     )

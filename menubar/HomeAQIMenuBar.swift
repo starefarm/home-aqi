@@ -32,6 +32,8 @@ struct NodeExtra: Decodable {
 
 struct NetworkStatus: Decodable {
     let expected_lan_ip: String?
+    let expected_lan_ips: [String]?
+    let missing_lan_ips: [String]?
     let local_ips: [String]?
     let lan_ip_ok: Bool
 }
@@ -260,8 +262,11 @@ final class MenuBarAppDelegate: NSObject, NSApplicationDelegate {
             df.dateFormat = "HH:mm:ss"
             let timeStr = df.string(from: Date(timeIntervalSince1970: summary.generated_at))
             addDisabledItem(menu, title: "\(mqttState) · 更新于 \(timeStr)")
-            if let net = summary.network, !net.lan_ip_ok, let expected = net.expected_lan_ip {
-                addDisabledItem(menu, title: "⚠️ 本机未绑定 \(expected)，板子无法回连")
+            if let net = summary.network, !net.lan_ip_ok {
+                let missing = (net.missing_lan_ips?.isEmpty == false ? net.missing_lan_ips! : (net.expected_lan_ip.map { [$0] } ?? []))
+                if !missing.isEmpty {
+                    addDisabledItem(menu, title: "⚠️ 本机未绑定 \(missing.joined(separator: ", "))，对应网段无法直连")
+                }
             }
             menu.addItem(.separator())
 
@@ -319,6 +324,9 @@ final class MenuBarAppDelegate: NSObject, NSApplicationDelegate {
                     }
                     if !pmParts.isEmpty {
                         addDisabledItem(menu, title: pmParts.joined(separator: "  ") + " µg/m³\(staleSuffix)", indent: 1)
+                    }
+                    if let pm03 = vals["pm03_count"] {
+                        addDisabledItem(menu, title: String(format: "粒子数 (≥0.3µm): %.0f 个/0.1L%@", pm03, staleSuffix), indent: 1)
                     }
 
                     var envParts: [String] = []

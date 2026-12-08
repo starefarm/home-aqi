@@ -2,9 +2,10 @@
 // 使用方法：复制本文件全部内容到 iOS Scriptable App 新建脚本，桌面添加 Scriptable 小组件并选中此脚本。
 // 优先访问家里局域网 IP，出门在外自动回退到 Tailscale IP。
 
-// 请替换为你本机 Mac 的局域网 IP（以及可选的 Tailscale IP）
+// 请替换为你本机 Mac 的局域网 IP（支持双网段自动按顺序回退 + 可选 Tailscale IP）
 const ENDPOINTS = [
   "http://192.168.1.100:8080",
+  "http://192.168.31.100:8080",
   // "http://100.x.y.z:8080", // 可选：Tailscale IP，出门在外自动回退
 ];
 

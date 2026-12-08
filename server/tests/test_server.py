@@ -94,6 +94,7 @@ def test_storage_mqtt_and_api():
     assert handle_message(settings, storage, status, "aqi/living/pm25", b"28.5") is True
     assert handle_message(settings, storage, status, "aqi/living/pm25_cf1", b"30.0") is True
     assert handle_message(settings, storage, status, "aqi/living/pm10", b"36.0") is True
+    assert handle_message(settings, storage, status, "aqi/living/pm03_count", b"185.0") is True
     assert handle_message(settings, storage, status, "aqi/living/temperature", b"23.4") is True
     assert handle_message(settings, storage, status, "aqi/living/humidity", b"48.0") is True
     # Optional future sensor (HCHO) should flow through seamlessly
@@ -112,12 +113,17 @@ def test_storage_mqtt_and_api():
     assert living["online"] is True
     assert living["aqi_now"] is not None
     assert living["aqi_1h"] is not None
+    assert living["current"]["pm03_count"] == 185.0
     assert living["current"]["hcho"] == 22.0
     assert any(c["metric"] == "hcho" and c["ok"] for c in living["compliance"])
 
     h = client.get("/api/history?metric=pm25&hours=6").json()
     assert h["metric"] == "pm25"
     assert len(h["series"]) == 1
+
+    h03 = client.get("/api/history?metric=pm03_count&hours=6").json()
+    assert h03["metric"] == "pm03_count"
+    assert len(h03["series"]) == 1
 
     # Dashboard index served
     idx = client.get("/")
@@ -213,3 +219,18 @@ def test_reconnect_clears_stale_offline_and_unified_http_node():
     assert {s["id"] for s in h_temp["series"]} == {"living", "bedroom"}
     h_pres = client.get("/api/history?metric=pressure&hours=6").json()
     assert [s["id"] for s in h_pres["series"]] == ["bedroom"]
+
+
+def test_network_status_multi_expected_ips(monkeypatch):
+    from aqi_server import service
+
+    monkeypatch.setattr(service, "local_ipv4_addresses", lambda ttl=10.0: ["192.168.1.20", "192.168.31.190"])
+    s_miss = Settings(expected_lan_ips=["192.168.1.190", "192.168.31.190"])
+    st_miss = service.network_status(s_miss)
+    assert st_miss["lan_ip_ok"] is False
+    assert st_miss["missing_lan_ips"] == ["192.168.1.190"]
+
+    monkeypatch.setattr(service, "local_ipv4_addresses", lambda ttl=10.0: ["192.168.1.20", "192.168.1.190", "192.168.31.190"])
+    st_ok = service.network_status(s_miss)
+    assert st_ok["lan_ip_ok"] is True
+    assert st_ok["missing_lan_ips"] == []

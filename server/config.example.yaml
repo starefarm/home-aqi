@@ -25,9 +25,11 @@ pm_correction: epa2021
 # 节点超过多少秒未上报视为离线（PMS 间歇采样 120s 时建议 300s）
 offline_after_seconds: 300
 
-# 可选：本机局域网目标 IP 自检（双 DHCP 环境下提醒副 IP 是否生效）
+# 可选：本机局域网目标 IP 自检（双 DHCP 环境下提醒各网段副 IP 是否生效）
 # network:
-#   expected_lan_ip: "192.168.1.100"
+#   expected_lan_ips:
+#     - "192.168.1.100"
+#     - "192.168.31.100"
 
 # 可选：桥接本地 HTTP 环境监测站（如 STM32 温湿度+气压+海拔+Wi-Fi OTA 服务）
 # env_station:

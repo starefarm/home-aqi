@@ -3,6 +3,7 @@
     pm25: { label: "PM2.5", unit: "µg/m³", fixed: 1 },
     pm10: { label: "PM10", unit: "µg/m³", fixed: 1 },
     pm1: { label: "PM1.0", unit: "µg/m³", fixed: 1 },
+    pm03_count: { label: "≥0.3µm", unit: "/0.1L", fixed: 0 },
     temperature: { label: "温度", unit: "°C", fixed: 1 },
     humidity: { label: "湿度", unit: "%", fixed: 1 },
     pressure: { label: "气压", unit: "hPa", fixed: 2 },
@@ -61,7 +62,7 @@
       present.add("pressure");
       present.add("altitude");
     }
-    for (const opt of ["pressure", "altitude", "co2", "hcho", "voc_index", "nox_index"]) {
+    for (const opt of ["pm03_count", "pressure", "altitude", "co2", "hcho", "voc_index", "nox_index"]) {
       const exists = tabs.querySelector(`button[data-metric="${opt}"]`);
       if (present.has(opt) && !exists) {
         const btn = document.createElement("button");
@@ -149,7 +150,7 @@
     const cur = node.online ? (node.current || {}) : (node.last_known || node.current || {});
     const isStale = !node.online && Object.keys(cur).length > 0;
 
-    const metricKeys = ["pm25", "pm10", "pm1", "temperature", "humidity", "pressure", "altitude", "co2", "hcho", "voc_index", "nox_index"]
+    const metricKeys = ["pm25", "pm10", "pm1", "pm03_count", "temperature", "humidity", "pressure", "altitude", "co2", "hcho", "voc_index", "nox_index"]
       .filter((k) => cur[k] !== undefined && cur[k] !== null);
 
     const metricsHtml = metricKeys.map((k) => {
@@ -287,10 +288,18 @@
 
     const net = data.network || {};
     const alertEl = $("net-alert");
-    if (net.expected_lan_ip && !net.lan_ip_ok) {
+    const expectedList = Array.isArray(net.expected_lan_ips) && net.expected_lan_ips.length
+      ? net.expected_lan_ips
+      : (net.expected_lan_ip ? [net.expected_lan_ip] : []);
+    const missingList = Array.isArray(net.missing_lan_ips) && net.missing_lan_ips.length
+      ? net.missing_lan_ips
+      : (!net.lan_ip_ok ? expectedList : []);
+    if (expectedList.length && !net.lan_ip_ok) {
       const curIps = (net.local_ips || []).join(", ") || "无";
+      const missStr = missingList.join(", ");
+      const argStr = expectedList.join(",");
       alertEl.hidden = false;
-      alertEl.innerHTML = `⚠️ <strong>本机缺少目标局域网 IP <code>${escapeHtml(net.expected_lan_ip)}</code></strong>（当前仅绑定 <code>${escapeHtml(curIps)}</code>），传感器节点将无法回连。请在仓库目录执行一次副 IP 守护安装脚本使其重启自动恢复：<code>sudo ./scripts/install_macos_ip_alias.sh en1 ${escapeHtml(net.expected_lan_ip)} 255.255.255.0</code>`;
+      alertEl.innerHTML = `⚠️ <strong>本机缺少目标局域网 IP <code>${escapeHtml(missStr)}</code></strong>（当前已绑定 <code>${escapeHtml(curIps)}</code>），对应网段的手机或传感器将无法直连。请在仓库目录执行双段副 IP 守护脚本：<code>sudo ./scripts/install_macos_ip_alias.sh en1 ${escapeHtml(argStr)} 255.255.255.0</code>`;
     } else {
       alertEl.hidden = true;
     }

@@ -12,6 +12,12 @@ font:
       type: gfonts
       family: Roboto
       weight: 400
+    id: font_xs
+    size: 10
+  - file:
+      type: gfonts
+      family: Roboto
+      weight: 400
     id: font_small
     size: 11
   - file:
@@ -72,7 +78,7 @@ display:
       it.printf(0, 0, id(font_small), "%s", "${node_id}");
       it.printf(127, 0, id(font_small), TextAlign::TOP_RIGHT,
                 id(wifi_connected).state ? "WiFi OK" : "No WiFi");
-      it.line(0, 13, 127, 13);
+      it.line(0, 12, 127, 12);
 
       // 与服务端保持一致：对 PM2.5 做 EPA 2021 湿度修正（MQTT 仍上报原始值）
       bool has_pm25 = id(pm25_sensor).has_state();
@@ -112,32 +118,38 @@ display:
         it.print(0, 27, id(font_large), "--");
       }
 
-      it.line(52, 15, 52, 46);
+      it.line(51, 13, 51, 49);
 
-      // 中部右侧：PM2.5（EPA 2021 湿度修正后）与 PM10（ug/m3）
-      it.print(56, 17, id(font_small), "PM2.5");
+      // 中部右侧：PM2.5（EPA 2021 湿度修正后）、PM10（ug/m3）与 >=0.3um 粒子数（/0.1L）
+      it.print(54, 14, id(font_xs), "PM2.5");
       if (has_pm25) {
-        it.printf(127, 17, id(font_small), TextAlign::TOP_RIGHT, "%.0f", pm25_disp);
+        it.printf(127, 14, id(font_xs), TextAlign::TOP_RIGHT, "%.0f", pm25_disp);
       } else {
-        it.print(127, 17, id(font_small), TextAlign::TOP_RIGHT, "--");
+        it.print(127, 14, id(font_xs), TextAlign::TOP_RIGHT, "--");
       }
-      it.print(56, 33, id(font_small), "PM10");
+      it.print(54, 26, id(font_xs), "PM10");
       if (has_pm10) {
-        it.printf(127, 33, id(font_small), TextAlign::TOP_RIGHT, "%.0f", pm10_disp);
+        it.printf(127, 26, id(font_xs), TextAlign::TOP_RIGHT, "%.0f", pm10_disp);
       } else {
-        it.print(127, 33, id(font_small), TextAlign::TOP_RIGHT, "--");
+        it.print(127, 26, id(font_xs), TextAlign::TOP_RIGHT, "--");
+      }
+      it.print(54, 38, id(font_xs), "0.3um");
+      if (id(pm03_count_sensor).has_state()) {
+        it.printf(127, 38, id(font_xs), TextAlign::TOP_RIGHT, "%.0f", id(pm03_count_sensor).state);
+      } else {
+        it.print(127, 38, id(font_xs), TextAlign::TOP_RIGHT, "--");
       }
 
-      it.line(0, 48, 127, 48);
+      it.line(0, 50, 127, 50);
 
       // 底部：温湿度 + 单位
       if (id(temp_sensor).has_state() && id(hum_sensor).has_state()) {
-        it.printf(0, 51, id(font_small), "%.1fC  %.0f%%",
+        it.printf(0, 52, id(font_small), "%.1fC  %.0f%%",
                   id(temp_sensor).state, id(hum_sensor).state);
       } else {
-        it.print(0, 51, id(font_small), "--C  --%");
+        it.print(0, 52, id(font_small), "--C  --%");
       }
-      it.print(127, 51, id(font_small), TextAlign::TOP_RIGHT, "ug/m3");
+      it.print(127, 52, id(font_small), TextAlign::TOP_RIGHT, "ug/m3");
 
 binary_sensor:
   - platform: status
